@@ -15,7 +15,8 @@ docs/tmp
 .claude/settings.local.json
 
 # Codex（agmsg が端末ごとに生成する hook 設定。絶対パスを含む）
-.codex/
+**/.codex/*
+!/.codex/config.toml
 
 # ローカル生成物
 .DS_Store
