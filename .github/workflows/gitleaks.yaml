@@ -6,4 +6,4 @@ on:
 
 jobs:
   gitleaks:
-    uses: under-the-bridge-hq/shared-workflows/.github/workflows/gitleaks.yaml@main
+    uses: under-the-bridge-hq/shared-workflows/.github/workflows/gitleaks.yaml@fix-gitleaks-pr-scan
