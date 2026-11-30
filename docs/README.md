@@ -45,7 +45,7 @@ AIを起点に開発体制や開発手法を変えていきたい——多くの
 
 ## 🚀 直近の主な活動
 
-登壇は直近3件を掲載しています。過去の登壇・記事は [ページ下部](https://under-the-bridge-hq.github.io/resume/#%E4%B8%BB%E3%81%AA%E6%B4%BB%E5%8B%95%E5%AE%9F%E7%B8%BE) に掲載しています。
+直近の登壇3件を紹介します。登壇・記事の一覧は [ページ下部](https://under-the-bridge-hq.github.io/resume/#%E4%B8%BB%E3%81%AA%E6%B4%BB%E5%8B%95%E5%AE%9F%E7%B8%BE) にあります。
 
 - タイミー・テックタッチ合同イベント登壇（[AIが広がった開発組織で、次に整えるもの](https://speakerdeck.com/kazutb/ai-ga-hirogata-kaihatsu-soshiki-de-tsugini-totonoeru-mono)）
 - Cloud Operator Days Tokyo 2026 クロージングイベント パネルディスカッション登壇（[AIハーネスエンジニアリング最前線](https://cloud.watch.impress.co.jp/docs/event/2140589.html)）
@@ -102,7 +102,7 @@ AIを起点に開発体制や開発手法を変えていきたい——多くの
 
 - **課題:** 全社的な生成AI活用を進めたいが、利用方針・法令対応・情報資産管理が未整備で、個人情報・機密情報の保護との両立が必要
 - **支援:**
-  - 経営層向けAI管理方針の選択肢設計（運用対象ツールのホワイトリスト制、法務等と連携した利用クリアランス）
+  - 経営層向けAI管理方針の選択肢設計。運用対象ツールのリスト化とホワイトリスト制を提案し、法務等と連携した利用クリアランスの精度を整備
   - APPI等の法令の一次調査に基づく全社AI利用ガイドライン策定と、規制要件に基づく情報資産台帳の設計・構築
   - Slack・Notion・Google Workspace等のSaaSとAIの接続可否検証（MCP含む）
 - **成果（支援中）:** 週次で経営・現場と同期しながら、ガイドラインと情報資産台帳を段階的に整備中
@@ -111,14 +111,14 @@ AIを起点に開発体制や開発手法を変えていきたい——多くの
 
 - **課題:** 新規立ち上げとレガシー解消のフェーズで、AWS環境のガバナンス・可視性・IaC化が未整備。専任SREも不在
 - **支援:**
-  - 既存AWS環境の棚卸し（インベントリ、脆弱性・コスト・ISMSギャップ評価）と、新AWS Organizationによるマルチアカウント基盤の設計・構築（SCP、IAM Identity Center等）
-  - Terraform+CI/CDによるIaC適用フローと、ECS新環境への移行基盤の構築。システム規模に対してEKSは過剰と判断し、ECSを選定
-  - Datadogによるオブザーバビリティ設計。専任SREがいなくてもハーネス+AIでSRE相当の運用ができる構成を提案
+  - 既存AWS環境の棚卸し（インベントリ、脆弱性・コスト・ISMSギャップ評価）と、新AWS Organizationによるマルチアカウント基盤の設計・構築（SCP、IAM Identity Center等）。AWSベストプラクティスに沿って提案
+  - Terraform+CI/CDによるIaC適用フローと、ECS新環境への移行基盤の構築。システム規模・ワークロードに対してEKSは過剰と判断し、ECSを選定
+  - Datadog（APM等）によるオブザーバビリティ設計。専任SREがいなくてもハーネス+AIでSRE相当の運用ができる構成を提案
   - ADR・runbookによる意思決定と運用の文書化
 - **成果:**
   - 支援開始約2ヶ月でマルチアカウント基盤・IaC/CI/CDフロー・セキュリティガードレールを構築
   - AWS環境上の2つのシステムを、2026年10月・11月に1ヶ月1システムのペースで移行
-  - SRE・インフラ担当が不在の体制で開発エンジニアと共同し、現行環境の分析から移行計画・リハーサル・作業実行までをAI中心で完遂
+  - SRE・インフラ担当が不在の体制で開発エンジニアと共同し、現行環境の分析・設計から移行計画・リハーサル・作業実行までをAI中心で完遂
 
 **E社 (Seedスタートアップ HRTech / 社員数2名 / 2026年3月〜5月に集中支援、以降スポット支援)**
 
@@ -176,7 +176,8 @@ AI Coding Agentを前提とした開発スタイルにより、週15〜20時間�
 
 ## AI活用スキル
 
-- Agentic Coding / ハーネスエンジニアリング: Claude Code・Cursor等の実践と組織展開、AI-DLC、ハーネス設計（CLAUDE.md、Skills、MCP、テスト連携、セキュリティガードレール）、Knowledge-as-Code、AI生成コードのガバナンス
+- Agentic Coding: Claude Code・Cursor等の実践と組織展開、AI-DLC（要件定義からリリースまでAIを統合）
+- ハーネスエンジニアリング: ハーネス設計（CLAUDE.md、Skills、MCP、テスト連携、セキュリティガードレール）、Knowledge-as-Code、AI生成コードのガバナンス
 - AI x Platform Engineering: AI Coding Agentと開発基盤（CI/CD、IaC）の統合、AIOps（障害調査・インシデント対応の標準化・自動化）、自動ドキュメント生成・更新
 - 組織へのAI導入: AI活用ガイドライン策定とオンボーディング設計、Human on the Loop（個別レビューから環境設計による品質担保へ）、導入効果の可視化と定着支援
 
@@ -224,7 +225,7 @@ AI Coding Agentを前提とした開発スタイルにより、週15〜20時間�
   - 生産性と安全性の共進化: 加速（AI開発生産性の向上）、統制（AI生成コードのセキュリティ・品質の計測と管理）、醸成（AI活用の組織文化と学習の促進）
   - ハーネスエンジニアリングの実践: ガイド（事前指示）とセンサー（事後検知）の両立による品質担保と、個別レビューから環境設計による再発防止への移行
   - AI-DLCの組織展開: AWSとの共同研修「Unicorn Gym」を企画・実施（11チーム約69名参加）。1ヶ月でSkills数3→78、CLAUDE.md保有リポジトリ3→37へ拡大
-  - トークンコストマネジメント: 従量制への移行に伴いトークン上限申請フローを構築し、OpenTelemetryで利用を可視化。一律上限では成果の機会を逃すと判断し、「抑制ではなく配分」の方針を採用（[登壇資料](https://speakerdeck.com/kazutb/yi-zhi-dehanakupei-fen-he-taiminotokunkosutotonoxiang-kihe-ifang)）
+  - トークンコストマネジメント: 従量制への移行に伴いトークン上限申請フローを構築し、OpenTelemetryで利用を可視化して効率化ノウハウを組織的に共有。一律上限では成果の機会を逃すと判断し、「抑制ではなく配分」の方針を採用（[登壇資料](https://speakerdeck.com/kazutb/yi-zhi-dehanakupei-fen-he-taiminotokunkosutotonoxiang-kihe-ifang)）
 - プラットフォームエンジニアリンググループのグループマネージャーとして以下を推進（2024/07〜2026/04）:
   - クラウドインフラ: コスト最適化とFinOpsの実践、AWSとGCPのマルチクラウド戦略の策定と実装、IaCの拡充
   - 開発基盤: CI/CDパイプラインの刷新と高速化、AIコーディングエージェントの導入と活用促進、開発環境の標準化
@@ -233,15 +234,15 @@ AI Coding Agentを前提とした開発スタイルにより、週15〜20時間�
 
 ### 合同会社Under The Bridge (現職/副業)
 
-- AI Coding Agentを最大限に活用する一エンジニアとして、週15〜20時間の稼働で数人分のアウトプットを提供し、クライアントのGTMに直接寄与
-- クラウド・セキュリティの実務経験を土台に、AI任せにしない設計判断と、チームが自走できる状態までのAgentic Coding導入を支援
+- クラウド・セキュリティの実務経験を土台に、AI任せにしない設計判断で開発基盤の構築とAI統合を支援
+- 本業でのAgent Harness Group立ち上げ経験を活かし、チームが自走できる状態までAgentic Codingの組織導入を支援
 
 *(※具体的な支援実績は冒頭の「副業支援のご案内」セクションに記載)*
 
 ### 株式会社スクウェア・エニックス
 
 - 会社規模: 社員数約5,000人（所属部門は約500人規模）
-- 技術負債返済のフェーズで、グローバル展開経験を活かし、高負荷・高可用性が要求されるゲームサービスの技術基盤を刷新
+- グローバル展開経験を活かし、高負荷・高可用性が要求されるゲームサービスの技術基盤を構築し、技術負債返済のフェーズで刷新
 - クラウドマイグレーションとコンテナ化: IaaSからKubernetesへの段階的移行を無停止で実現し、移行後にレイテンシ30%改善
   - システム停止による逸失利益が数億円規模になるため無停止を前提に設計
   - マイクロサービス化で複雑化するシステムをKubernetesの構成で抽象化できると判断し、開発者と協議のうえ組織としてKubernetesにチャレンジ
@@ -273,26 +274,26 @@ AI Coding Agentを前提とした開発スタイルにより、週15〜20時間�
 
 ## 2025年以降の活動
 
-- **タイミー・テックタッチ合同イベント「AIを「導入」で終わらせない」**（2026/10/15）: [AIが広がった開発組織で、次に整えるもの](https://speakerdeck.com/kazutb/ai-ga-hirogata-kaihatsu-soshiki-de-tsugini-totonoeru-mono) / [イベントサイト](https://timeedev.connpass.com/event/406418/)
+- **タイミー・テックタッチ合同イベント「AIを「導入」で終わらせない——経営から開発まで、AI活用をどうつなぐか」**（2026/10/15）: [AIが広がった開発組織で、次に整えるもの](https://speakerdeck.com/kazutb/ai-ga-hirogata-kaihatsu-soshiki-de-tsugini-totonoeru-mono) / [イベントサイト](https://timeedev.connpass.com/event/406418/)
   - DORAのAI Capabilities Modelを下敷きに、開発組織の現場の実情を話すショートセッションに登壇
 - **Cloud Operator Days Tokyo 2026 クロージングイベント**（2026/09/11）: [クラウド Watch 掲載記事](https://cloud.watch.impress.co.jp/docs/event/2140589.html)
-  - パネルディスカッション「AIハーネスエンジニアリング最前線」に登壇。NTT・NTTドコモ・ぐるなびの登壇者と、ハーネス整備による開発・運用スタイルの変化、ツールセット、失敗談を議論
-- **Forkwell主催「トークンコストへの向き合い方」**（2026/07/28）: [抑制ではなく配分へ - タイミーのトークンコストとの向き合い方](https://speakerdeck.com/kazutb/yi-zhi-dehanakupei-fen-he-taiminotokunkosutotonoxiang-kihe-ifang)
-  - 「予算枠内に収める」抑制から「成果への配分」への転換と、検証にかかる見えないコストを含む実効コストの考え方を紹介
+  - パネルディスカッション「AIハーネスエンジニアリング最前線」に登壇。NTTコンピューティングテクノロジーセンタ・NTTドコモ・ぐるなびの登壇者と、ハーネス整備による開発・運用スタイルの変化、ツールセット、失敗談を議論
+- **Forkwell主催イベント「トークンコストへの向き合い方 ― 新時代の開発コストへの対応を学ぶ会」**（2026/07/28）: [抑制ではなく配分へ - タイミーのトークンコストとの向き合い方](https://speakerdeck.com/kazutb/yi-zhi-dehanakupei-fen-he-taiminotokunkosutotonoxiang-kihe-ifang)
+  - 登壇。「予算枠内に収める」抑制から「成果への配分」への転換と、検証にかかる見えないコストを含む実効コストの考え方を紹介
 - **Cloud Operator Days Tokyo 2026 オンデマンドセッション**（2026年7月中旬より公開）: [SRE/PFEからAIハーネスへ](https://speakerdeck.com/kazutb/sre-pfe-kara-ai-hanesuhe-taimixin-zu-zhi-notiao-zhan-karatan-ru-ai-shi-dai-noyun-yong-tokiyarianojin-hua) / [イベントサイト](https://cloudopsdays.com/on-demand-sessions-2026/)
-  - SRE・Platform Engineeringの次の主戦場としてのハーネスエンジニアリングと、Agent Harness Group設立の経緯を考察
+  - SRE・Platform Engineeringの次の主戦場としてのハーネスエンジニアリングと、Agent Harness Group設立の経緯を考察する登壇
 - **findy主催「AI効果検証 meetup #1」**（2026/06/04）: [AI定額制モラトリアムの終わりと開発生産性可視化への道筋](https://speakerdeck.com/kazutb/aiding-e-zhi-moratoriamunozhong-waritokai-fa-sheng-chan-xing-ke-shi-hua-henodao-jin)
-  - Coding Agent利用が150人超へ拡大した組織で、従量制移行に伴うコスト制約への対応（トークン上限申請フロー、OpenTelemetryによる可視化）を紹介
+  - Coding Agent利用が150人超へ拡大した組織で、従量制移行に伴うコスト制約への対応（トークン上限申請フロー、OpenTelemetryによる可視化、効率化ノウハウの組織的共有）を登壇で紹介
 - **ブログ記事**: [Agent Harness Group 設立に寄せて —— 「個」から「組織」、その先の「並走」へ](https://productpr.timee.co.jp/n/n99011b2a6947)
-  - 生産性と安全性の共進化を実現するAgent Harness Groupの設立背景とミッション定義
+  - Agent Harness GroupへのGM就任と、生産性と安全性の共進化を実現する同グループの設立背景・ミッション定義
 - **LayerX・タイミー合同イベント**（2026/03/31 → 4/21リスケ開催）: [イベントサイト](https://developer-productivity-engineering.connpass.com/event/386595/)
-  - AIによる実装高速化の先にあるボトルネック（レビュー、要件定義・設計）への向き合い方を、パネルディスカッションで議論
+  - AIによる実装高速化の先にあるボトルネック（レビュー、要件定義・設計）への向き合い方を、パネルディスカッションの話者として議論
 - **ブログ記事**: [3日間のUnicorn Gymが1ヶ月で組織を変えた —— データで見るAI-DLC導入の波及効果](https://tech.timee.co.jp/entry/2026/03/06/141357)
   - AWSと共同の3日間の集中研修を起点としたAI-DLCの組織展開と、暗黙知を形式知に変換する「Knowledge-as-Code」の実践事例
 - **@IT Operator Live 2026 冬**: [探偵のように調査するAI 〜可観測性×AIの実践と展望〜](https://speakerdeck.com/kazutb/tan-zhen-noyounidiao-cha-suruai-ke-guan-ce-xing-xainoshi-jian-tozhan-wang) / [イベントサイト](https://members05.live.itmedia.co.jp/library/OTcxOTY%253D?group=2602_OPELIVE#keynote2-1)
-  - 障害調査の属人化をAI × Platform Engineeringで標準化・自動化する取り組みと、AIOpsにおけるコンテキストマネジメントの重要性を紹介
+  - 障害調査の属人化をAI × Platform Engineeringで標準化・自動化する取り組みについて登壇。AIOpsにおけるコンテキストマネジメントの重要性と、DIY型/マネージド型の実装アプローチを紹介
 - **findy tools アーキテクチャカンファレンス 2025**: [AI x Platform Engineeringでスケーラブルな組織を作るには](https://architecture-con.findy-tools.io/2025?m=2025/session/mdl/MxTVBxG2) / [登壇資料](https://speakerdeck.com/kazutb/ai-x-platform-engineeringdesukeraburunazu-zhi-wozuo-runiha)
-  - 成長フェーズごとに変化するインフラをSRE・Platform Engineering視点で支える、AIを活用した組織設計
+  - 成長フェーズごとに変化するインフラをSRE・Platform Engineering視点で支える、AIを活用した組織設計について登壇
 - **SRE Next 2025**: [スタートアップでのSRE実践](https://sre-next.dev/2025/schedule/#slot048)
 - **ブログ記事**: [AI x PlatformEngineeringへの取り組み(立志編)](https://tech.timee.co.jp/entry/2025/06/19/175857)
 
