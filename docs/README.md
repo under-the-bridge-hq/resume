@@ -45,18 +45,11 @@ AIを起点に開発体制や開発手法を変えていきたい——多くの
 
 ## 🚀 直近の主な活動
 
-詳細は [ページ下部](https://under-the-bridge-hq.github.io/resume/#%E4%B8%BB%E3%81%AA%E6%B4%BB%E5%8B%95%E5%AE%9F%E7%B8%BE) に掲載しています。
+直近の登壇3件を紹介します。登壇・記事の一覧は [ページ下部](https://under-the-bridge-hq.github.io/resume/#%E4%B8%BB%E3%81%AA%E6%B4%BB%E5%8B%95%E5%AE%9F%E7%B8%BE) にあります。
 
 - タイミー・テックタッチ合同イベント登壇（[AIが広がった開発組織で、次に整えるもの](https://speakerdeck.com/kazutb/ai-ga-hirogata-kaihatsu-soshiki-de-tsugini-totonoeru-mono)）
 - Cloud Operator Days Tokyo 2026 クロージングイベント パネルディスカッション登壇（[AIハーネスエンジニアリング最前線](https://cloud.watch.impress.co.jp/docs/event/2140589.html)）
 - Forkwell主催「トークンコストへの向き合い方」登壇（[抑制ではなく配分へ - タイミーのトークンコストとの向き合い方](https://speakerdeck.com/kazutb/yi-zhi-dehanakupei-fen-he-taiminotokunkosutotonoxiang-kihe-ifang)）
-- Cloud Operator Days Tokyo 2026 オンデマンド登壇（[SRE/PFEからAIハーネスへ。AI時代の運用とキャリアの進化](https://speakerdeck.com/kazutb/sre-pfe-kara-ai-hanesuhe-taimixin-zu-zhi-notiao-zhan-karatan-ru-ai-shi-dai-noyun-yong-tokiyarianojin-hua)）
-- findy主催「AI効果検証 meetup #1」登壇（[AI定額制モラトリアムの終わりと開発生産性可視化への道筋](https://speakerdeck.com/kazutb/aiding-e-zhi-moratoriamunozhong-waritokai-fa-sheng-chan-xing-ke-shi-hua-henodao-jin)）
-- [Agent Harness Group設立に関するブログ記事](https://productpr.timee.co.jp/n/n99011b2a6947) を公開（AI Coding Agent x 開発組織実装の加速）
-- [Unicorn Gymを起点としたAI-DLC組織展開の成果記事](https://tech.timee.co.jp/entry/2026/03/06/141357) を公開（3日間の集中研修が1ヶ月で組織を変えた実践レポート）
-- LayerX・タイミー合同イベント登壇（開発プロセスと組織のAIネイティブ化）
-- @IT Operator Live 2026 冬登壇（探偵のように調査するAI〜可観測性×AIの実践と展望〜）
-- findy tools アーキテクチャカンファレンス 2025 登壇（AI x Platform Engineeringでスケーラブルな組織を作るには）
 - 複数社でAI駆動開発の導入支援、クラウド設計見直し、CI/CDとセキュリティの自動化を推進
 
 ## 💪 強み
@@ -326,8 +319,7 @@ AI Coding Agentを前提とした開発スタイルにより、週15〜20時間�
 ### 株式会社スクウェア・エニックス
 
 - 会社規模: 社員数約5,000人（所属部門は約500人規模）
-- グローバル展開経験を活かし、高負荷・高可用性が要求されるゲームサービスの技術基盤を構築
-- 技術負債返済のフェーズで、高負荷・高可用性が要求されるゲームサービスの技術基盤を刷新
+- グローバル展開経験を活かし、高負荷・高可用性が要求されるゲームサービスの技術基盤を構築し、技術負債返済のフェーズで刷新
 - クラウドマイグレーションとコンテナ化: IaaSからKubernetesへの段階的移行を無停止で実現し、移行後にレイテンシ30%改善
   - システム停止による逸失利益が数億円規模になるため無停止を前提に設計
   - マイクロサービス化で複雑化するシステムをKubernetesの構成で抽象化できると判断し、開発者と協議のうえ組織としてKubernetesにチャレンジ
@@ -357,84 +349,30 @@ AI Coding Agentを前提とした開発スタイルにより、週15〜20時間�
 
 新しい順（逆時系列）で記載しています。
 
-## タイミー・テックタッチ合同イベント「AIを「導入」で終わらせない——経営から開発まで、AI活用をどうつなぐか」
+## 2025年以降の活動
 
-- [AIが広がった開発組織で、次に整えるもの 〜 開発の変化を測り、AIに任せられる環境をつくる 〜](https://speakerdeck.com/kazutb/ai-ga-hirogata-kaihatsu-soshiki-de-tsugini-totonoeru-mono)
-- [イベントサイト](https://timeedev.connpass.com/event/406418/)
-
-- 経営から開発までのAI活用をテーマに、タイミーとテックタッチの2社がそれぞれの現在地を持ち寄るイベント（2026/10/15、タイミーオフィスにてオフライン開催）
-- DORAのAI Capabilities Modelを下敷きに現場の実情を話すショートセッションに登壇
-
-## Cloud Operator Days Tokyo 2026 クロージングイベント パネルディスカッション
-
-- [クラウド Watch 掲載記事](https://cloud.watch.impress.co.jp/docs/event/2140589.html)
-
-- 基調講演を含むクロージングイベント（2026/09/11、docomo R&D OPEN LAB ODAIBA にてオフライン開催）のパネルディスカッション「AIハーネスエンジニアリング最前線 〜生成AI時代のサービス開発・運用はここまで変わった〜」に登壇
-- NTTコンピューティングテクノロジーセンタ センタ長（モデレーター）、NTTドコモ Senior Principal Architect、ぐるなび CTO とともに登壇。AIエージェントのモデル以外の部分（スキル・ガードレール整備など）としての「ハーネス」をめぐり、開発・運用スタイルの変化や実際のツールセット、失敗談を議論
-
-## Forkwell主催イベント「トークンコストへの向き合い方 ― 新時代の開発コストへの対応を学ぶ会」
-
-- [抑制ではなく配分へ - タイミーのトークンコストとの向き合い方](https://speakerdeck.com/kazutb/yi-zhi-dehanakupei-fen-he-taiminotokunkosutotonoxiang-kihe-ifang)
-
-- コーディングエージェントが従量制となった環境でのトークンコストとの向き合い方を実践から共有（2026/07/28開催）
-- 「予算枠内に収める」抑制ではなく「成果への配分」へのメンタルモデル転換と、検証にかかる見えないコストを含む実効コストの考え方を紹介
-
-## Cloud Operator Days Tokyo 2026 オンデマンドセッション
-
-- [SRE/PFEからAIハーネスへ。タイミー新組織の挑戦から探る、AI時代の運用とキャリアの進化](https://speakerdeck.com/kazutb/sre-pfe-kara-ai-hanesuhe-taimixin-zu-zhi-notiao-zhan-karatan-ru-ai-shi-dai-noyun-yong-tokiyarianojin-hua)
-- [イベントサイト](https://cloudopsdays.com/on-demand-sessions-2026/)
-
-- SREやPlatform Engineeringを経てきたエンジニアの次の主戦場としての「ハーネスエンジニアリング」と、Agent Harness Group設立の経緯を通じて、AI時代の運用とキャリアの進化を考察（2026年7月中旬よりオンデマンド公開）
-
-## findy主催「AI効果検証 meetup #1」
-
-- [AI定額制モラトリアムの終わりと開発生産性可視化への道筋](https://speakerdeck.com/kazutb/aiding-e-zhi-moratoriamunozhong-waritokai-fa-sheng-chan-xing-ke-shi-hua-henodao-jin)
-
-- Coding Agent利用が150人超へ拡大した組織で、定額制から従量制への移行により顕在化したコスト制約への対応を紹介（2026/06/04開催）
-- トークン上限申請フローの構築、OpenTelemetryによるトークン利用の可視化、効率化ノウハウの組織的共有について
-
-## ブログ記事: AI Coding Agent x 開発組織実装を加速するAgent Harness GroupへのGM就任とミッション定義についての記事
-
-- [【Timee AI Sprint Day7】Agent Harness Group 設立に寄せて —— 「個」から「組織」、その先の「並走」へ](https://productpr.timee.co.jp/n/n99011b2a6947)
-
-- AI Coding Agentの個人利用から組織全体への展開に向けて、生産性と安全性の共進化を実現する「Agent Harness Group」の設立背景とミッション定義について
-
-## LayerX・タイミーに聞く！開発プロセスと組織のAIネイティブ化に挑む軌跡と課題
-
-- [イベントサイト](https://developer-productivity-engineering.connpass.com/event/386595/)
-
-- LayerXとタイミーの2社で、AIによる実装高速化の先にあるボトルネック（レビュー、要件定義・設計）にどう向き合っているかを深掘りするイベント
-- パネルディスカッション話者として登壇（2026/03/31 → 4/21リスケ開催）
-
-## ブログ記事: 3日間のUnicorn Gymが1ヶ月で組織を変えた —— データで見るAI-DLC導入の波及効果
-
-- [3日間のUnicorn Gymが1ヶ月で組織を変えた —— データで見るAI-DLC導入の波及効果](https://tech.timee.co.jp/entry/2026/03/06/141357)
-
-- AWSと共同で3日間のUnicorn Gym集中研修を開催し、AI-DLC（AI-Driven Development Life Cycle）の組織展開を推進
-- 11チーム約69名が参加し、1ヶ月でClaude Code Skills数が3→78、CLAUDE.md保有リポジトリが3→37に拡大
-- 組織の暗黙知をAIが活用可能な形式知に変換する「Knowledge-as-Code」の実践事例
-
-## @IT Operator Live 2026 冬
-
-- [イベントサイト](https://members05.live.itmedia.co.jp/library/OTcxOTY%253D?group=2602_OPELIVE#keynote2-1)
-- [探偵のように調査するAI 〜可観測性×AIの実践と展望〜](https://speakerdeck.com/kazutb/tan-zhen-noyounidiao-cha-suruai-ke-guan-ce-xing-xainoshi-jian-tozhan-wang)
-
-- 障害調査の属人化をAI × Platform Engineeringで標準化・自動化する取り組みについて登壇。AIOpsにおけるコンテキストマネジメントの重要性と、DIY型/マネージド型の実装アプローチを紹介
-
-## findy tools アーキテクチャカンファレンス 2025
-
-- [AI x Platform Engineeringでスケーラブルな組織を作るには](https://architecture-con.findy-tools.io/2025?m=2025/session/mdl/MxTVBxG2)
-- [登壇資料](https://speakerdeck.com/kazutb/ai-x-platform-engineeringdesukeraburunazu-zhi-wozuo-runiha)
-
-- 成長フェーズごとに変化するインフラを、SREやPlatformEngineering視点でどう支えるか。AIを活用したスケーラブルな組織設計について
-
-## SRE Next 2025
-
-- [スタートアップでのSRE実践](https://sre-next.dev/2025/schedule/#slot048)
-
-## ブログ記事: AI x PlatformEngineeringへの取り組み(立志編)
-
-[AI x PlatformEngineeringへの取り組み(立志編)](https://tech.timee.co.jp/entry/2025/06/19/175857)
+- **タイミー・テックタッチ合同イベント「AIを「導入」で終わらせない——経営から開発まで、AI活用をどうつなぐか」**（2026/10/15）: [AIが広がった開発組織で、次に整えるもの](https://speakerdeck.com/kazutb/ai-ga-hirogata-kaihatsu-soshiki-de-tsugini-totonoeru-mono) / [イベントサイト](https://timeedev.connpass.com/event/406418/)
+  - DORAのAI Capabilities Modelを下敷きに、開発組織の現場の実情を話すショートセッションに登壇
+- **Cloud Operator Days Tokyo 2026 クロージングイベント**（2026/09/11）: [クラウド Watch 掲載記事](https://cloud.watch.impress.co.jp/docs/event/2140589.html)
+  - パネルディスカッション「AIハーネスエンジニアリング最前線」に登壇。NTTコンピューティングテクノロジーセンタ センタ長（モデレーター）、NTTドコモ Senior Principal Architect、ぐるなび CTO と、ハーネス整備による開発・運用スタイルの変化、ツールセット、失敗談を議論
+- **Forkwell主催イベント「トークンコストへの向き合い方 ― 新時代の開発コストへの対応を学ぶ会」**（2026/07/28）: [抑制ではなく配分へ - タイミーのトークンコストとの向き合い方](https://speakerdeck.com/kazutb/yi-zhi-dehanakupei-fen-he-taiminotokunkosutotonoxiang-kihe-ifang)
+  - 登壇。「予算枠内に収める」抑制から「成果への配分」への転換と、検証にかかる見えないコストを含む実効コストの考え方を紹介
+- **Cloud Operator Days Tokyo 2026 オンデマンドセッション**（2026年7月中旬より公開）: [SRE/PFEからAIハーネスへ](https://speakerdeck.com/kazutb/sre-pfe-kara-ai-hanesuhe-taimixin-zu-zhi-notiao-zhan-karatan-ru-ai-shi-dai-noyun-yong-tokiyarianojin-hua) / [イベントサイト](https://cloudopsdays.com/on-demand-sessions-2026/)
+  - SRE・Platform Engineeringの次の主戦場としてのハーネスエンジニアリングと、Agent Harness Group設立の経緯を考察する登壇
+- **findy主催「AI効果検証 meetup #1」**（2026/06/04）: [AI定額制モラトリアムの終わりと開発生産性可視化への道筋](https://speakerdeck.com/kazutb/aiding-e-zhi-moratoriamunozhong-waritokai-fa-sheng-chan-xing-ke-shi-hua-henodao-jin)
+  - Coding Agent利用が150人超へ拡大した組織で、従量制移行に伴うコスト制約への対応（トークン上限申請フロー、OpenTelemetryによる可視化、効率化ノウハウの組織的共有）を登壇で紹介
+- **ブログ記事**: [Agent Harness Group 設立に寄せて —— 「個」から「組織」、その先の「並走」へ](https://productpr.timee.co.jp/n/n99011b2a6947)
+  - Agent Harness GroupへのGM就任と、生産性と安全性の共進化を実現する同グループの設立背景・ミッション定義
+- **LayerX・タイミー合同イベント**（2026/03/31 → 4/21リスケ開催）: [イベントサイト](https://developer-productivity-engineering.connpass.com/event/386595/)
+  - AIによる実装高速化の先にあるボトルネック（レビュー、要件定義・設計）への向き合い方を、パネルディスカッションの話者として議論
+- **ブログ記事**: [3日間のUnicorn Gymが1ヶ月で組織を変えた —— データで見るAI-DLC導入の波及効果](https://tech.timee.co.jp/entry/2026/03/06/141357)
+  - AWSと共同の3日間の集中研修に11チーム約69名が参加し、1ヶ月でClaude Code Skills数が3→78、CLAUDE.md保有リポジトリが3→37に拡大。暗黙知を形式知に変換する「Knowledge-as-Code」の実践事例
+- **@IT Operator Live 2026 冬**: [探偵のように調査するAI 〜可観測性×AIの実践と展望〜](https://speakerdeck.com/kazutb/tan-zhen-noyounidiao-cha-suruai-ke-guan-ce-xing-xainoshi-jian-tozhan-wang) / [イベントサイト](https://members05.live.itmedia.co.jp/library/OTcxOTY%253D?group=2602_OPELIVE#keynote2-1)
+  - 障害調査の属人化をAI × Platform Engineeringで標準化・自動化する取り組みについて登壇。AIOpsにおけるコンテキストマネジメントの重要性と、DIY型/マネージド型の実装アプローチを紹介
+- **findy tools アーキテクチャカンファレンス 2025**: [AI x Platform Engineeringでスケーラブルな組織を作るには](https://architecture-con.findy-tools.io/2025?m=2025/session/mdl/MxTVBxG2) / [登壇資料](https://speakerdeck.com/kazutb/ai-x-platform-engineeringdesukeraburunazu-zhi-wozuo-runiha)
+  - 成長フェーズごとに変化するインフラをSRE・Platform Engineering視点で支える、AIを活用した組織設計について登壇
+- **SRE Next 2025**: [スタートアップでのSRE実践](https://sre-next.dev/2025/schedule/#slot048)
+- **ブログ記事**: [AI x PlatformEngineeringへの取り組み(立志編)](https://tech.timee.co.jp/entry/2025/06/19/175857)
 
 ## 過去の主な活動（2024年以前）
 
