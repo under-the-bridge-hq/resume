@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": ".claude/hooks/lint-on-edit.sh"
+            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/lint-on-edit.cjs\""
           }
         ]
       }

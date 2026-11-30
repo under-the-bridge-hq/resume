@@ -36,6 +36,12 @@ npm run build:pdf
 
 ## Lint設定の特徴
 
+### 編集後の自動チェック
+
+編集フックは作業中の worktree で `npm run lint` を実行する。対象は `Edit`・`Write` による `docs/README.md` の編集と、`apply_patch` によるすべての編集。シェルで経歴書を変更した場合は手動で実行する。
+
+初回は `/hooks` でプロジェクトの `.codex/config.toml` にある `PostToolUse` の内容を確認して信頼する。端末の `.codex/hooks.json` に旧 `lint-on-edit.sh` が登録されている場合は、先にそのフックだけを無効にする。agmsg の `SessionStart`・`SessionEnd` は有効のまま使う。
+
 ### textlint
 
 - 日本語校正に特化（句読点、助詞重複、冗長表現など）
