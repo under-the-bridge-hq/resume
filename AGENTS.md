@@ -10,19 +10,21 @@
 
 ```bash
 # 依存関係インストール
-npm install
+npm ci
 
 # Lint実行（textlint + markdownlint）
 npm run lint
 
-# PDF生成（md-to-pdf使用、puppeteerでA4レンダリング）
-npm run build:pdf
-
-# Jekyllローカルプレビュー（要: cd docs && bundle install を事前実行）
+# Jekyllローカルプレビュー（Docker を起動し、初回はイメージをビルド）
+task docker:build
 task serve
 
-# Jekyllビルド（docs/配下で実行）
+# Jekyllビルド（上記イメージを使い、リポジトリ直下で実行）
 task build
+
+# PDF生成（上記でビルドした HTML を使用）
+npm run setup # 初回のみ Chrome を導入
+npm run build:pdf
 ```
 
 ## ファイル構成

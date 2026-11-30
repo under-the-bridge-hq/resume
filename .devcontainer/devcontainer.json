@@ -1,13 +1,13 @@
 {
   "name": "Jekyll GitHub Pages",
-  "image": "mcr.microsoft.com/devcontainers/ruby:3.2-bookworm",
+  "image": "mcr.microsoft.com/devcontainers/ruby:3.3-bookworm",
   "features": {
     "ghcr.io/devcontainers/features/github-cli:1": {},
     "ghcr.io/devcontainers/features/node:1": {
       "version": "lts"
     }
   },
-  "postCreateCommand": "cd docs && bundle install && cd .. && npm install",
+  "postCreateCommand": "cd docs && bundle install && cd .. && npm ci",
   "forwardPorts": [
     4000
   ],
