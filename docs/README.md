@@ -47,6 +47,7 @@ AIを起点に開発体制や開発手法を変えていきたい——多くの
 
 詳細は [ページ下部](https://under-the-bridge-hq.github.io/resume/#%E4%B8%BB%E3%81%AA%E6%B4%BB%E5%8B%95%E5%AE%9F%E7%B8%BE) に掲載しています。
 
+- タイミー・テックタッチ合同イベント登壇（[AIが広がった開発組織で、次に整えるもの](https://speakerdeck.com/kazutb/ai-ga-hirogata-kaihatsu-soshiki-de-tsugini-totonoeru-mono)）
 - Cloud Operator Days Tokyo 2026 クロージングイベント パネルディスカッション登壇（[AIハーネスエンジニアリング最前線](https://cloud.watch.impress.co.jp/docs/event/2140589.html)）
 - Forkwell主催「トークンコストへの向き合い方」登壇（[抑制ではなく配分へ - タイミーのトークンコストとの向き合い方](https://speakerdeck.com/kazutb/yi-zhi-dehanakupei-fen-he-taiminotokunkosutotonoxiang-kihe-ifang)）
 - Cloud Operator Days Tokyo 2026 オンデマンド登壇（[SRE/PFEからAIハーネスへ。AI時代の運用とキャリアの進化](https://speakerdeck.com/kazutb/sre-pfe-kara-ai-hanesuhe-taimixin-zu-zhi-notiao-zhan-karatan-ru-ai-shi-dai-noyun-yong-tokiyarianojin-hua)）
@@ -104,6 +105,12 @@ AIを起点に開発体制や開発手法を変えていきたい——多くの
 
 ## 📈 主な副業支援実績（課題 → 支援 → 成果）
 
+**H社 (地域創生プラットフォーム / 社員数数百人 / 2026年10月〜)**
+
+- **課題:** SRE・DevOps組織はあるものの、プラットフォームエンジニアリングを取り入れるべく試行錯誤している状態
+- **支援:** 組織設計の相談役として参画。現状を分析し、組織タスクの役割分担をRACIで整理
+- **成果（支援中）:** Team Topologiesを意識した組織提案を開始
+
 **F社 (SNSマーケティングプラットフォーム / 社員数数百人 / 2026年5月〜)**
 
 - **課題:**
@@ -129,9 +136,10 @@ AIを起点に開発体制や開発手法を変えていきたい——多くの
   - アプリケーションのECS新環境への移行基盤構築。システム規模・ワークロードに対してEKSは過剰実装と判断し、ECSを選定
   - Datadogによるオブザーバビリティ設計。APM等を活用し、専任SREがいなくてもハーネス+AIでSRE相当の運用ができる構成を提案
   - ADR・runbookによる意思決定と運用の文書化
-- **成果（支援開始約2ヶ月）:**
-  - マルチアカウント基盤・IaC/CI/CDフロー・セキュリティガードレールを構築
-  - 本番移行に向けて継続支援中
+- **成果:**
+  - 支援開始約2ヶ月でマルチアカウント基盤・IaC/CI/CDフロー・セキュリティガードレールを構築
+  - AWS環境上の2つのシステムを、2026年10月・11月に1ヶ月1システムのペースで移行
+  - SRE・インフラ領域の担当エンジニアが不在の体制で、開発エンジニアと共同し、現行環境の分析・設計・移行計画・リハーサル・作業実行までをAI中心で完遂
 
 **E社 (Seedスタートアップ HRTech / 社員数2名 / 2026年3月〜5月に集中支援、以降スポット支援)**
 
@@ -178,10 +186,13 @@ AIを起点に開発体制や開発手法を変えていきたい——多くの
   - AI Ops x セキュリティ運用による薄く強固なセキュリティ運用体制構築
   - CSPM・脆弱性管理CLIツールのClaude Code Skills化とIssue自動起票による運用確立
   - GitHub Organization全体（数百リポジトリ・Team・メンバー管理）のTerraform IaC化によるガバナンス強化
+  - Sysdigの検知情報とAWS・GitHub等のシステム関連情報をAIがすべて読み取れる状態にし、初期トリアージをAIが行うトリアージエージェントを構築・運用
   - 運用引き継ぎ・監査ドキュメントの整備
 - **成果:**
   - 「SysdigがCriticalを出していなければ問題なし」という判断基準を確立
   - 重大インシデントリスクの低減
+  - 日に数十件の検知を人間が調査・判定しきれず重要度のトリアージができていなかった状態から、日に1〜2件の⚠️マーク付きアラートを確認するだけでよい運用へ移行
+  - 関連する変更に紐づく担当者をあらかじめ特定し、不明点をSlackで直接確認する仕組みへ改良中
   - 自走運用へ移行
 
 ## 📋 ご支援の条件
@@ -345,6 +356,14 @@ AI Coding Agentを前提とした開発スタイルにより、週15〜20時間�
 # 🌟 主な活動・実績
 
 新しい順（逆時系列）で記載しています。
+
+## タイミー・テックタッチ合同イベント「AIを「導入」で終わらせない——経営から開発まで、AI活用をどうつなぐか」
+
+- [AIが広がった開発組織で、次に整えるもの 〜 開発の変化を測り、AIに任せられる環境をつくる 〜](https://speakerdeck.com/kazutb/ai-ga-hirogata-kaihatsu-soshiki-de-tsugini-totonoeru-mono)
+- [イベントサイト](https://timeedev.connpass.com/event/406418/)
+
+- 経営から開発までのAI活用をテーマに、タイミーとテックタッチの2社がそれぞれの現在地を持ち寄るイベント（2026/10/15、タイミーオフィスにてオフライン開催）
+- DORAのAI Capabilities Modelを下敷きに現場の実情を話すショートセッションに登壇
 
 ## Cloud Operator Days Tokyo 2026 クロージングイベント パネルディスカッション
 
