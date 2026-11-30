@@ -7,6 +7,13 @@ updates:
     labels:
       - "dependencies"
       - "npm"
+    groups:
+      textlint:
+        patterns:
+          - "*textlint*"
+        update-types:
+          - "minor"
+          - "patch"
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
@@ -21,3 +28,11 @@ updates:
     labels:
       - "dependencies"
       - "bundler"
+  - package-ecosystem: "docker"
+    directory: "/docs"
+    schedule:
+      interval: "monthly"
+  - package-ecosystem: "devcontainers"
+    directory: "/"
+    schedule:
+      interval: "monthly"

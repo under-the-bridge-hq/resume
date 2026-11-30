@@ -6,6 +6,14 @@ on:
       - main
     paths:
       - docs/**
+      - pdf/**
+      - package.json
+      - package-lock.json
+      - .npmrc
+      - .github/workflows/pages-build-check.yaml
+
+permissions:
+  contents: read
 
 jobs:
   build:
@@ -20,3 +28,19 @@ jobs:
       - name: Build with Jekyll
         run: bundle exec jekyll build --baseurl "/resume" --destination ../_site
         working-directory: docs
+      - name: Build Jekyll HTML for PDF
+        run: bundle exec jekyll build --baseurl ""
+        working-directory: docs
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - uses: browser-actions/setup-chrome@v2
+        id: setup-chrome
+      - name: Generate PDF
+        env:
+          PUPPETEER_EXECUTABLE_PATH: ${{ steps.setup-chrome.outputs.chrome-path }}
+        run: |
+          npm run build:pdf
+          test -s docs/README.pdf
