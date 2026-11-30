@@ -12,39 +12,74 @@
 
 ## セットアップ
 
-- go task(task runner)のinstall
-[参照](https://taskfile.dev/installation/)
-
-- 周辺ツールのインストール
+リポジトリのルートで Node.js の依存関係をインストールします。
 
 ```bash
-cd /$project_root
-task install_tools
+npm ci
 ```
+
+以下の手順で `task` を使う場合は [Task をインストール](https://taskfile.dev/installation/)してください。`task install_tools` でも同じ依存関係をインストールできます。
 
 ## ローカルプレビュー
 
-### Dev Container を使う場合（推奨）
+いずれかの方法でサーバーを起動し、<http://localhost:4000/resume/> を開きます。
 
-1. Visual Studio Code で "Reopen in Container" を実行
-2. コンテナが起動したら自動で `bundle install` が実行される
-3. サーバーを起動:
+### Docker
+
+Docker を起動し、リポジトリのルートでイメージをビルドしてからサーバーを起動します。
 
 ```bash
+task docker:build
 task serve
 ```
 
-1. <http://localhost:4000> にアクセス
+### ホストの Ruby
 
-### 直接実行する場合
+Ruby 3.3 と Bundler を用意し、リポジトリのルートで実行します。
 
 ```bash
-bundle install
-task serve
+(cd docs && bundle install)
+task serve:local
+```
+
+### Dev Container
+
+Visual Studio Code で「Dev Containers: Reopen in Container」を実行します。初期設定で Ruby と Node.js の依存関係が入ります。コンテナのターミナルでサーバーを起動します。
+
+```bash
+cd docs
+bundle exec jekyll serve --livereload --host 0.0.0.0 --baseurl /resume
 ```
 
 ## 編集したら
 
+`docs/README.md` を編集したら、リポジトリのルートで文章と Markdown をチェックします。
+
 ```bash
-task # defaultはlinterのlocal実行と、tag versionを生成してremoteへコードとtagをpushする
+npm run lint
+```
+
+引数なしの `task` でも同じチェックを実行できます。変更を作業ブランチにコミットし、プルリクエストを作成します。
+
+## PDF の生成
+
+初回はリポジトリのルートで Puppeteer 用の Chrome をインストールします。
+
+```bash
+npm run setup
+```
+
+経歴書を更新するたびに HTML をビルドしてから PDF を生成します。Docker のイメージを用意した場合は、リポジトリのルートで次を実行します。
+
+```bash
+task build
+npm run build:pdf
+```
+
+ホストの Ruby を使う場合は `task build:local`、Dev Container ではリポジトリのルートから `(cd docs && bundle exec jekyll build --baseurl /resume)` で HTML をビルドできます。PDF の出力先は `docs/README.pdf` です。
+
+Puppeteer 用の Chrome が起動しない場合は、インストール済みの Chrome の実行ファイルを `PUPPETEER_EXECUTABLE_PATH` に指定できます。macOS の例です。
+
+```bash
+PUPPETEER_EXECUTABLE_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" npm run build:pdf
 ```

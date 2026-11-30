@@ -1,18 +1,10 @@
 version: 3
 
-vars:
-  new_tag_ver:
-    sh: git tag -l | tail -n 1 | awk -F. '{print $1"."$2"."$3+1}'
-  today:
-    sh: date '+%Y-%m-%d'
-
 tasks:
   install_tools:
-    desc: "install tools"
+    desc: "install Node.js dependencies"
     cmds:
-      - npm install
-      - npm run lint # markdown lint
-      - npm run build:pdf # pdf生成
+      - npm ci
 
   docker:build:
     desc: "build Docker image for Jekyll"
@@ -42,9 +34,6 @@ tasks:
       - bundle exec jekyll build --baseurl /resume
 
   default:
-    desc: "update version"
+    desc: "lint the resume"
     cmds:
       - npm run lint
-      - git add . && git commit -m "update resume {{.today}}"
-      - git tag -a {{.new_tag_ver}} -m 'update resume'
-      - git push origin HEAD --tags
