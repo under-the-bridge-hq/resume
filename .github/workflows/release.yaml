@@ -8,6 +8,10 @@ on:
       - docs/README.md
   workflow_dispatch:
 
+concurrency:
+  group: release-pdf
+  queue: max
+
 jobs:
   release:
     name: tag and release pdf
@@ -19,33 +23,19 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - name: Determine version and create tag
-        id: version
-        run: |
-          LATEST_TAG=$(git tag --sort=-v:refname | head -1)
-          NEXT_PATCH=$(echo "$LATEST_TAG" | awk -F. '{print $1"."$2"."$3+1}')
-          DATE=$(TZ=Asia/Tokyo date '+%Y%m%d')
-          echo "tag=${NEXT_PATCH}" >> "$GITHUB_OUTPUT"
-          echo "name=${NEXT_PATCH}_${DATE}" >> "$GITHUB_OUTPUT"
-          git tag "$NEXT_PATCH"
-          git push origin "$NEXT_PATCH"
       - uses: ruby/setup-ruby@v1
         with:
           ruby-version: "3.3"
           bundler-cache: true
           working-directory: docs
       - name: Build Jekyll site
-        run: bundle exec jekyll build --baseurl "" --destination ../_site
+        run: bundle exec jekyll build --baseurl ""
         working-directory: docs
-      - name: Copy _site to docs/_site
-        run: cp -r _site docs/_site
       - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
       - run: npm ci
-      # puppeteer による Chrome の自前DLは CI 上で無言失敗するため、
-      # GitHub Actions 提供の Chrome をインストールして使う
       - name: Setup Chrome
         id: setup-chrome
         uses: browser-actions/setup-chrome@v2
@@ -57,13 +47,16 @@ jobs:
         env:
           PUPPETEER_EXECUTABLE_PATH: ${{ steps.setup-chrome.outputs.chrome-path }}
         run: npm run build:pdf
-      - name: Rename PDF
-        run: mv docs/README.pdf "docs/resume_${{ steps.version.outputs.name }}.pdf"
       - name: Create release
-        uses: softprops/action-gh-release@v3
-        with:
-          body: "Resume updated on ${{ steps.version.outputs.name }}"
-          fail_on_unmatched_files: true
-          files: docs/resume_${{ steps.version.outputs.name }}.pdf
-          tag_name: ${{ steps.version.outputs.tag }}
-          name: Release ${{ steps.version.outputs.name }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          test -s docs/README.pdf
+          latest=$(git tag --list 'v1.1.*' --sort=v:refname | grep -Ex 'v1\.1\.[0-9]+' | tail -n 1)
+          tag="v1.1.$((10#${latest##*.} + 1))"
+          name="${tag}_$(TZ=Asia/Tokyo date '+%Y%m%d')"
+          asset="docs/resume_${name}.pdf"
+          mv docs/README.pdf "$asset"
+          gh release create "$tag" "$asset" --target "$GITHUB_SHA" \
+            --title "Release $name" --notes "Resume updated on $name"

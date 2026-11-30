@@ -32,7 +32,7 @@ npm run build:pdf
 - `docs/README.md` - 経歴書の本体（編集対象）
 - `.textlintrc.json` - 日本語の文章校正ルール
 - `.markdownlint.jsonc` - Markdownフォーマットルール
-- `pdf/config.js` - PDF出力設定
+- `pdf/generate.js` - Puppeteer で Jekyll の HTML を A4 の PDF に変換するスクリプト
 
 ## Lint設定の特徴
 
@@ -56,8 +56,8 @@ npm run build:pdf
 
 ## CI/CD
 
-- PR時に `docs/README.md` 変更でLint実行、Jekyllビルドチェック
-- mainマージ時に `docs/README.md` 変更でタグ自動作成 → Jekyll HTML → Puppeteer PDF生成 → リリース公開
+- PR では経歴書や lint 設定の変更時に lint を実行する。`docs/` や `pdf/` の変更時は Jekyll のビルドと PDF 生成を検証し、npm の依存関係の変更時は両方を実行する。
+- main の `docs/README.md` 更新時と手動実行時は、PDF を生成してから対象コミットに次の `v1.1.N` タグを付け、PDF を添付したリリースを公開する。
 - mainマージでGitHub Pagesに自動デプロイ
 
 ## 筆者の傾向・思考スタイル
