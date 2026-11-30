@@ -13,3 +13,12 @@ docs/tmp
 
 # Claude Code
 .claude/settings.local.json
+
+# Codex（agmsg が端末ごとに生成する hook 設定。絶対パスを含む）
+.codex/
+
+# ローカル生成物
+.DS_Store
+.worktrees/
+docs/README.pdf
+.claude/settings.json.local-backup
