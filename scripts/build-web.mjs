@@ -100,10 +100,32 @@ function enhanceRenderedHtml(rawHtml) {
   let html = rawHtml;
 
   // Wrap tables for horizontal scroll on narrow mobile screens and tag career summary table.
-  html = html.replace(/<table>([\s\S]*?)<\/table>/g, (match, inner) => {
-    const isCareerTable = inner.includes("<th>会社</th>") && inner.includes("<th>期間</th>");
+  html = html.replace(/<table>([\s\S]*?)<\/table>/g, (_match, inner) => {
+    const isCareerTable =
+      /<th\b[^>]*>会社<\/th>/.test(inner) && /<th\b[^>]*>期間<\/th>/.test(inner);
+    let enhancedInner = inner;
+    if (isCareerTable) {
+      // Convert pseudo-bullet lines (`- item<br>- item`) in table cells into proper compact lists
+      // so `- ` never orphans onto its own line when word-break: auto-phrase wraps long phrases.
+      enhancedInner = enhancedInner.replace(
+        /<td(\b[^>]*)>([\s\S]*?)<\/td>/g,
+        (cellMatch, attrs, cellContent) => {
+          const trimmed = cellContent.trim();
+          if (!trimmed.startsWith("-")) return cellMatch;
+          const items = trimmed
+            .split(/<br\s*\/?>\s*/i)
+            .map((line) => line.trim())
+            .filter(Boolean);
+          if (!items.every((line) => /^-\s*\S/.test(line))) return cellMatch;
+          const listHtml = items
+            .map((line) => `<li>${line.replace(/^-\s*/, "").trim()}</li>`)
+            .join("");
+          return `<td${attrs}><ul class="table-list">${listHtml}</ul></td>`;
+        },
+      );
+    }
     const tableTag = isCareerTable ? '<table class="career-table">' : "<table>";
-    return `<div class="table-wrap">${tableTag}${inner}</table></div>`;
+    return `<div class="table-wrap">${tableTag}${enhancedInner}</table></div>`;
   });
 
   // Tag standalone social links line in summary so print/web can avoid duplicating masthead links.

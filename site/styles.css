@@ -34,7 +34,8 @@ body {
   font-size: 15.5px;
   line-height: 1.82;
   line-break: strict;
-  overflow-wrap: anywhere;
+  word-break: auto-phrase;
+  overflow-wrap: break-word;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -120,6 +121,7 @@ body {
   font-size: 0.94rem;
   color: var(--ink-secondary);
   line-height: 1.6;
+  text-wrap: balance;
 }
 
 .masthead-meta {
@@ -209,12 +211,12 @@ body {
    Main 2-Column Layout
    ========================================================= */
 .layout {
-  width: min(calc(100% - 2.5rem), 1120px);
+  width: min(calc(100% - 2.5rem), 1140px);
   margin-inline: auto;
   padding-block: 2.25rem 4rem;
   display: grid;
-  grid-template-columns: 250px minmax(0, 1fr);
-  gap: 3rem;
+  grid-template-columns: 268px minmax(0, 1fr);
+  gap: 2.75rem;
   align-items: start;
 }
 
@@ -326,6 +328,7 @@ body {
   color: var(--ink);
   font-weight: 700;
   line-height: 1.38;
+  text-wrap: balance;
   scroll-margin-top: 1.5rem;
 }
 
@@ -487,6 +490,19 @@ body {
 .career-table th:nth-child(4),
 .career-table td:nth-child(4) {
   width: 44%;
+}
+
+.table-list {
+  margin: 0 !important;
+  padding-left: 1.1em !important;
+}
+
+.table-list li {
+  margin-bottom: 0.18rem !important;
+}
+
+.table-list li:last-child {
+  margin-bottom: 0 !important;
 }
 
 .site-footer-web {
@@ -662,6 +678,13 @@ body {
     margin-top: 0;
   }
 
+  /* Keep Page 1 as a self-contained Executive Summary cover page. */
+  .markdown-body > h1:nth-of-type(2) {
+    break-before: page;
+    page-break-before: always;
+    margin-top: 0;
+  }
+
   .markdown-body h2 {
     margin: 4.5mm 0 2mm;
     padding-bottom: 0.8mm;
@@ -755,21 +778,30 @@ body {
 
   .career-table th:nth-child(1),
   .career-table td:nth-child(1) {
-    width: 19%;
+    width: 17%;
   }
 
   .career-table th:nth-child(2),
   .career-table td:nth-child(2) {
-    width: 21%;
+    width: 20%;
   }
 
   .career-table th:nth-child(3),
   .career-table td:nth-child(3) {
-    width: 14%;
+    width: 13%;
+    word-break: normal;
   }
 
   .career-table th:nth-child(4),
   .career-table td:nth-child(4) {
-    width: 46%;
+    width: 50%;
+  }
+
+  .table-list {
+    padding-left: 3.4mm !important;
+  }
+
+  .table-list li {
+    margin-bottom: 0.5mm !important;
   }
 }
