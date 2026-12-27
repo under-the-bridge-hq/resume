@@ -4,14 +4,16 @@
 
 ## プロジェクト概要
 
-職務経歴書を Markdown で管理し、GitHub Pages（Jekyll）で Web 公開、PDF 生成するリポジトリ。
+職務経歴書を Markdown で管理し、Node.js 24 で Web ページと PDF を生成し、GitHub Pages で公開するリポジトリ。
 
 ## 参照先
 
 - `docs/README.md` - 経歴書の本体（編集対象）
 - `.agents/skills/resume-update/SKILL.md` - 経歴書の更新手順・編集ルール・訴求方針・筆者の思考スタイル（`.claude/skills/resume-update` からも同ファイルを参照）
 - `.textlintrc.json` / `.markdownlint.jsonc` - 文章校正・Markdown 整形ルール
-- `pdf/generate.js` - Puppeteer で Jekyll の HTML を A4 の PDF に変換するスクリプト
+- `site/styles.css` - Web と PDF のスタイル
+- `scripts/build-web.mjs` / `scripts/build-pdf.mjs` - HTML と PDF の生成
+- `scripts/e2e.mjs` - Web と PDF の検証
 
 ## 強い契約
 
@@ -22,15 +24,17 @@
 
 ## コマンドと CI/CD
 
+Node.js 24 を使用する。初回の PDF 生成には `npm run setup` で Chrome を用意する。
+
 ```bash
-npm ci              # 依存関係インストール
-npm run lint        # textlint + markdownlint
-task docker:build   # Jekyll 用 Docker イメージのビルド（初回）
-task serve          # Jekyll ローカルプレビュー
-task build          # Jekyll HTML ビルド
-npm run setup       # PDF 生成用 Chrome 導入（初回のみ）
-npm run build:pdf   # A4 PDF 生成（task build 後の HTML を使用）
+npm ci
+npm run dev       # ローカルプレビュー
+npm run build     # Web と PDF を生成
+npm run build:web # HTML とアセットを生成
+npm run build:pdf # 生成済み HTML から PDF を生成
+npm run test:e2e  # 生成済みの Web と PDF を検証
+npm run lint
 ```
 
-- PR では変更対象に応じて lint・Jekyll ビルド・PDF 生成を検証する。
-- `main` マージで GitHub Pages を自動デプロイし、`docs/README.md` 更新時は PDF を添付した `v1.1.N` リリースを自動公開する。
+- PR では変更対象に応じて lint・Web と PDF の生成・E2E を実行する。
+- `main` へのマージで GitHub Pages を自動デプロイする。`docs/README.md` の更新時と手動実行時は PDF を添付した `v1.1.N` リリースを公開する。

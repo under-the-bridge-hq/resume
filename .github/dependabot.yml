@@ -21,17 +21,6 @@ updates:
     labels:
       - "dependencies"
       - "github-actions"
-  - package-ecosystem: "bundler"
-    directory: "/docs"
-    schedule:
-      interval: "monthly"
-    labels:
-      - "dependencies"
-      - "bundler"
-  - package-ecosystem: "docker"
-    directory: "/docs"
-    schedule:
-      interval: "monthly"
   - package-ecosystem: "devcontainers"
     directory: "/"
     schedule:
