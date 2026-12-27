@@ -4,6 +4,10 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions: {}
+
 jobs:
   gitleaks:
-    uses: under-the-bridge-hq/shared-workflows/.github/workflows/gitleaks.yaml@main
+    permissions:
+      contents: read
+    uses: under-the-bridge-hq/shared-workflows/.github/workflows/gitleaks.yaml@cf6cde5d9b18af968047747ad3cd6379f340b78e # main at 2026-12-28
