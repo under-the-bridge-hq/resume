@@ -14,7 +14,7 @@ on:
 permissions: {}
 
 concurrency:
-  group: pages
+  group: pages-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -37,6 +37,10 @@ jobs:
           persist-credentials: false
       - name: Determine version and release trigger
         id: version
+        env:
+          EVENT_BEFORE: ${{ github.event.before }}
+          EVENT_AFTER: ${{ github.sha }}
+          INPUT_CREATE_RELEASE: ${{ inputs.create_release }}
         shell: bash
         run: |
           set -euo pipefail
@@ -44,7 +48,12 @@ jobs:
           should_release="false"
 
           if [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" ]]; then
-            if [[ "${{ inputs.create_release }}" == "true" ]]; then
+            if [[ "$INPUT_CREATE_RELEASE" == "true" ]]; then
+              should_release="true"
+            fi
+          elif [[ -n "$EVENT_BEFORE" && "$EVENT_BEFORE" != "0000000000000000000000000000000000000000" ]] \
+            && git cat-file -e "${EVENT_BEFORE}^{commit}" 2>/dev/null; then
+            if git diff --name-only "$EVENT_BEFORE" "$EVENT_AFTER" -- docs/README.md | grep -q .; then
               should_release="true"
             fi
           elif git rev-parse --verify HEAD~1 >/dev/null 2>&1; then
@@ -120,6 +129,7 @@ jobs:
       - name: Create GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
           RELEASE_TAG: ${{ needs.build.outputs.tag }}
           RELEASE_NAME: ${{ needs.build.outputs.name }}
           PDF_FILENAME: ${{ needs.build.outputs.pdf_filename }}
@@ -128,7 +138,7 @@ jobs:
           set -euo pipefail
           asset="release-dist/$PDF_FILENAME"
           test -s "$asset"
-          gh release create "$RELEASE_TAG" "$asset" --target "$GITHUB_SHA" \
+          gh release create "$RELEASE_TAG" "$asset" --repo "$GH_REPO" --target "$GITHUB_SHA" \
             --title "Release $RELEASE_NAME" --notes "Resume updated on $RELEASE_NAME"
 
   deploy:

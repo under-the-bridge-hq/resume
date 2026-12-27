@@ -27,6 +27,7 @@ jobs:
           advanced-security: false
           annotations: true
       - name: Run actionlint
+        if: ${{ !cancelled() }}
         shell: bash
         run: |
           set -euo pipefail
