@@ -95,7 +95,7 @@ jobs:
           path: _site
       - name: Upload release PDF artifact
         if: steps.version.outputs.should_release == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: release-pdf
           path: _site/${{ steps.version.outputs.pdf_filename }}
