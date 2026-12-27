@@ -1,0 +1,418 @@
+import { execFileSync } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import MarkdownIt from "markdown-it";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const ROOT_DIR = path.resolve(__dirname, "..");
+const DOCS_MD = path.join(ROOT_DIR, "docs", "README.md");
+const STYLES_SRC = path.join(ROOT_DIR, "site", "styles.css");
+const SITE_DIR = path.join(ROOT_DIR, "_site");
+const ASSETS_DIR = path.join(SITE_DIR, "assets");
+const FONTS_DIR = path.join(ASSETS_DIR, "fonts");
+const FONTSOURCE_DIR = path.join(ROOT_DIR, "node_modules", "@fontsource", "noto-sans-jp");
+
+const SITE_META = {
+  nameJa: "橋本 和宏",
+  nameEn: "Kazuhiro Hashimoto",
+  title: "職務経歴書 — 橋本 和宏（Kazuhiro Hashimoto）",
+  role: "Agent Harness Group Manager（株式会社タイミー） / 代表（合同会社Under The Bridge）",
+  description:
+    "Platform Engineering の実務を土台に、AIエンジニアリングの現場実装と組織マネジメントを両軸で担う橋本和宏の職務経歴書。",
+  siteUrl: "https://under-the-bridge-hq.github.io/resume/",
+  links: [
+    { label: "Under The Bridge", href: "https://under-the-bridge.co.jp/" },
+    { label: "GitHub", href: "https://github.com/under-the-bridge-hq" },
+    { label: "X", href: "https://x.com/kaz_utb" },
+    { label: "LinkedIn", href: "https://www.linkedin.com/in/kaz-under-the-bridge/" },
+  ],
+};
+
+function escapeHtml(text) {
+  return text
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
+function stripLeadingEmoji(text) {
+  return text
+    .replace(/^[\p{Extended_Pictographic}\p{Emoji_Presentation}\uFE0F\u200D\s]+/u, "")
+    .trim();
+}
+
+export function slugifyHeading(text) {
+  const cleaned = stripLeadingEmoji(text)
+    .normalize("NFKC")
+    .toLowerCase()
+    .replace(/[\p{Extended_Pictographic}\p{Emoji_Presentation}\uFE0F\u200D]/gu, "")
+    .replace(/[・→←（）()「」『』【】、。,:;!?！？&/／"'`~〜.]/g, "")
+    .trim()
+    .replace(/\s+/g, "-");
+
+  return cleaned || "section";
+}
+
+function getLastUpdatedDate() {
+  try {
+    const out = execFileSync("git", ["log", "-1", "--format=%cs", "--", "docs/README.md"], {
+      cwd: ROOT_DIR,
+      encoding: "utf8",
+    }).trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(out)) {
+      return out;
+    }
+  } catch {
+    // Fallback below if git metadata is unavailable.
+  }
+  return new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Tokyo" }).format(new Date());
+}
+
+function copySelfHostedFonts() {
+  fs.mkdirSync(FONTS_DIR, { recursive: true });
+  const weights = ["400", "500", "700"];
+  const cssParts = [];
+  const copiedFiles = new Set();
+
+  for (const weight of weights) {
+    const cssPath = path.join(FONTSOURCE_DIR, `${weight}.css`);
+    const rawCss = fs.readFileSync(cssPath, "utf8");
+    const rewritten = rawCss.replace(/url\(\.\/files\/([^)]+)\)/g, (_match, filename) => {
+      if (!copiedFiles.has(filename)) {
+        fs.copyFileSync(
+          path.join(FONTSOURCE_DIR, "files", filename),
+          path.join(FONTS_DIR, filename),
+        );
+        copiedFiles.add(filename);
+      }
+      return `url(./fonts/${filename})`;
+    });
+    cssParts.push(rewritten);
+  }
+
+  fs.writeFileSync(path.join(ASSETS_DIR, "fonts.css"), cssParts.join("\n"), "utf8");
+  return copiedFiles.size;
+}
+
+function enhanceRenderedHtml(rawHtml) {
+  let html = rawHtml;
+
+  // Wrap tables for horizontal scroll on narrow mobile screens and tag career summary table.
+  html = html.replace(/<table>([\s\S]*?)<\/table>/g, (match, inner) => {
+    const isCareerTable = inner.includes("<th>会社</th>") && inner.includes("<th>期間</th>");
+    const tableTag = isCareerTable ? '<table class="career-table">' : "<table>";
+    return `<div class="table-wrap">${tableTag}${inner}</table></div>`;
+  });
+
+  // Tag standalone social links line in summary so print/web can avoid duplicating masthead links.
+  html = html.replace(
+    /<p>(<a href="https:\/\/github\.com\/under-the-bridge-hq"[^>]*>GitHub<\/a> \/ <a href="https:\/\/x\.com\/kaz_utb"[^>]*>X<\/a> \/ <a href="https:\/\/www\.linkedin\.com\/in\/kaz-under-the-bridge\/"[^>]*>LinkedIn<\/a>)<\/p>/,
+    '<p class="inline-social-links">$1</p>',
+  );
+
+  // Wrap representative case study H4 blocks (from <h4...> up to next heading or <hr>) into semantic cards.
+  html = html.replace(
+    /(<h4\b[^>]*>[\s\S]*?)(?=<h[1-4]\b|<hr\b|$)/g,
+    (block) => `<article class="case-card">\n${block.trim()}\n</article>\n`,
+  );
+
+  // Style case metadata line right under h4 (`<p><em>(...)</em></p>`) cleanly.
+  html = html.replace(
+    /(<h4\b[^>]*>[\s\S]*?<\/h4>\s*)<p><em>\(([^<]+)\)<\/em><\/p>/g,
+    '$1<p class="case-meta">$2</p>',
+  );
+
+  return html;
+}
+
+function renderTocHtml(tocItems) {
+  const groups = [];
+  let currentGroup = null;
+
+  for (const item of tocItems) {
+    if (item.level === 1) {
+      currentGroup = { ...item, children: [] };
+      groups.push(currentGroup);
+    } else if (item.level === 2) {
+      if (!currentGroup) {
+        currentGroup = { id: "", text: "", level: 1, children: [] };
+        groups.push(currentGroup);
+      }
+      currentGroup.children.push(item);
+    }
+  }
+
+  return groups
+    .map((group) => {
+      const parentLink = group.id
+        ? `<a class="toc-h1" href="#${escapeHtml(group.id)}">${escapeHtml(group.text)}</a>`
+        : "";
+      const childrenList =
+        group.children.length > 0
+          ? `<ul>${group.children
+              .map(
+                (child) =>
+                  `<li><a class="toc-h2" href="#${escapeHtml(child.id)}">${escapeHtml(child.text)}</a></li>`,
+              )
+              .join("")}</ul>`
+          : "";
+      return `<li class="toc-group">${parentLink}${childrenList}</li>`;
+    })
+    .join("\n");
+}
+
+function validateRenderedHtml(html, headingIds) {
+  const textOnly = html
+    .replace(/<script[\s\S]*?<\/script>/g, "")
+    .replace(/<style[\s\S]*?<\/style>/g, "")
+    .replace(/<[^>]+>/g, " ");
+
+  const forbiddenPatterns = [
+    { label: "raw Markdown bold (**)", regex: /\*\*/ },
+    { label: "Kramdown {:toc}", regex: /\{:toc\}/ },
+    { label: "Jekyll frontmatter (layout: default)", regex: /layout:\s*default/ },
+  ];
+
+  for (const { label, regex } of forbiddenPatterns) {
+    if (regex.test(textOnly)) {
+      throw new Error(`Build validation failed: found ${label} in rendered HTML.`);
+    }
+  }
+
+  const allIds = new Set(headingIds);
+  for (const match of html.matchAll(/\sid="([^"]+)"/g)) {
+    allIds.add(match[1]);
+  }
+
+  const brokenAnchors = [];
+  for (const match of html.matchAll(/href="#([^"]+)"/g)) {
+    const rawTarget = match[1];
+    const target = decodeURIComponent(rawTarget);
+    if (!allIds.has(target) && !allIds.has(rawTarget)) {
+      brokenAnchors.push(rawTarget);
+    }
+  }
+
+  if (brokenAnchors.length > 0) {
+    throw new Error(
+      `Build validation failed: broken internal anchor link(s): ${brokenAnchors.join(", ")}`,
+    );
+  }
+}
+
+export function buildWeb() {
+  const markdown = fs.readFileSync(DOCS_MD, "utf8");
+  const lastUpdated = getLastUpdatedDate();
+
+  fs.mkdirSync(ASSETS_DIR, { recursive: true });
+  const fontCount = copySelfHostedFonts();
+  fs.copyFileSync(STYLES_SRC, path.join(ASSETS_DIR, "styles.css"));
+
+  const md = new MarkdownIt({
+    html: true,
+    linkify: false,
+    typographer: false,
+  });
+
+  const usedIds = new Map();
+  const headingIds = new Set();
+  const tocItems = [];
+
+  md.core.ruler.push("resume_headings", (state) => {
+    const tokens = state.tokens;
+    for (let i = 0; i < tokens.length; i += 1) {
+      if (tokens[i].type === "heading_open") {
+        const level = Number(tokens[i].tag.slice(1));
+        const inline = tokens[i + 1];
+        if (!inline || inline.type !== "inline") continue;
+
+        // Strip leading emoji from first text child for clean executive Web/PDF headings.
+        if (inline.children && inline.children.length > 0) {
+          for (const child of inline.children) {
+            if (child.type === "text" && child.content.length > 0) {
+              child.content = stripLeadingEmoji(child.content);
+              break;
+            }
+          }
+        }
+
+        const plainText = stripLeadingEmoji(
+          (inline.children || [])
+            .filter((child) => child.type === "text" || child.type === "code_inline")
+            .map((child) => child.content)
+            .join(""),
+        );
+
+        const baseSlug = slugifyHeading(plainText);
+        const count = usedIds.get(baseSlug) || 0;
+        usedIds.set(baseSlug, count + 1);
+        const id = count === 0 ? baseSlug : `${baseSlug}-${count}`;
+
+        tokens[i].attrSet("id", id);
+        headingIds.add(id);
+
+        if (level === 1 || level === 2) {
+          tocItems.push({ level, id, text: plainText });
+        }
+      }
+    }
+  });
+
+  const defaultLinkOpen =
+    md.renderer.rules.link_open ||
+    ((tokens, idx, options, _env, self) => self.renderToken(tokens, idx, options));
+
+  md.renderer.rules.link_open = (tokens, idx, options, env, self) => {
+    const href = tokens[idx].attrGet("href") || "";
+    if (href.startsWith("#-")) {
+      tokens[idx].attrSet("href", `#${href.slice(2)}`);
+    } else if (/^https?:\/\//i.test(href)) {
+      tokens[idx].attrSet("target", "_blank");
+      tokens[idx].attrSet("rel", "noopener noreferrer");
+    }
+    return defaultLinkOpen(tokens, idx, options, env, self);
+  };
+
+  const renderedBody = enhanceRenderedHtml(md.render(markdown));
+  const tocHtml = renderTocHtml(tocItems);
+
+  const socialLinksHtml = SITE_META.links
+    .map(
+      (link) =>
+        `<a href="${escapeHtml(link.href)}" target="_blank" rel="noopener noreferrer">${escapeHtml(link.label)}</a>`,
+    )
+    .join('<span class="sep" aria-hidden="true">/</span>');
+
+  const fullHtml = `<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>${escapeHtml(SITE_META.title)}</title>
+  <meta name="description" content="${escapeHtml(SITE_META.description)}">
+  <link rel="canonical" href="${escapeHtml(SITE_META.siteUrl)}">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="ja_JP">
+  <meta property="og:title" content="${escapeHtml(SITE_META.title)}">
+  <meta property="og:description" content="${escapeHtml(SITE_META.description)}">
+  <meta property="og:url" content="${escapeHtml(SITE_META.siteUrl)}">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="${escapeHtml(SITE_META.title)}">
+  <meta name="twitter:description" content="${escapeHtml(SITE_META.description)}">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2377364a'/%3E%3Ctext x='16' y='21.5' text-anchor='middle' font-family='sans-serif' font-size='15' font-weight='700' fill='%23ffffff'%3ECV%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./assets/fonts.css">
+  <link rel="stylesheet" href="./assets/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">本文へスキップ</a>
+
+  <header class="masthead">
+    <div class="masthead-inner">
+      <div class="masthead-identity">
+        <p class="masthead-kicker">CURRICULUM VITAE / 職務経歴書</p>
+        <div class="masthead-name-row">
+          <span class="masthead-name">${escapeHtml(SITE_META.nameJa)}</span>
+          <span class="masthead-name-en">${escapeHtml(SITE_META.nameEn)}</span>
+        </div>
+        <p class="masthead-role">${escapeHtml(SITE_META.role)}</p>
+        <div class="masthead-meta">
+          <nav class="masthead-links" aria-label="外部プロフィールリンク">
+            ${socialLinksHtml}
+          </nav>
+          <span class="masthead-updated">最終更新: ${escapeHtml(lastUpdated)}</span>
+        </div>
+      </div>
+
+      <div class="masthead-actions">
+        <a class="btn-primary" href="./resume.pdf" download="resume_kazuhiro_hashimoto.pdf">PDF をダウンロード</a>
+        <button class="btn-secondary" type="button" onclick="window.print()">印刷</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" aria-label="目次">
+      <div class="sidebar-sticky">
+        <p class="toc-title">目次</p>
+        <nav class="toc-nav">
+          <ul class="toc-list">
+            ${tocHtml}
+          </ul>
+        </nav>
+      </div>
+    </aside>
+
+    <main id="main-content" class="content">
+      <details class="mobile-toc">
+        <summary>目次を開く</summary>
+        <nav class="toc-nav" aria-label="モバイル目次">
+          <ul class="toc-list">
+            ${tocHtml}
+          </ul>
+        </nav>
+      </details>
+
+      <div class="markdown-body">
+        ${renderedBody}
+      </div>
+
+      <footer class="site-footer-web">
+        <p>&copy; ${escapeHtml(SITE_META.nameEn)} &middot; <a href="https://under-the-bridge.co.jp/" target="_blank" rel="noopener noreferrer">合同会社Under The Bridge</a></p>
+      </footer>
+    </main>
+  </div>
+
+  <script>
+    (() => {
+      const links = Array.from(document.querySelectorAll(".sidebar .toc-nav a[href^='#']"));
+      if (!links.length || !("IntersectionObserver" in window)) return;
+      const byId = new Map(links.map((a) => [decodeURIComponent(a.getAttribute("href").slice(1)), a]));
+      const headings = Array.from(byId.keys())
+        .map((id) => document.getElementById(id))
+        .filter(Boolean);
+
+      let activeLink = null;
+      const setActive = (id) => {
+        const next = byId.get(id);
+        if (!next || next === activeLink) return;
+        if (activeLink) activeLink.classList.remove("is-active");
+        next.classList.add("is-active");
+        activeLink = next;
+      };
+
+      const observer = new IntersectionObserver(
+        (entries) => {
+          const visible = entries
+            .filter((entry) => entry.isIntersecting)
+            .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+          if (visible.length > 0) setActive(visible[0].target.id);
+        },
+        { rootMargin: "-10% 0px -75% 0px", threshold: 0 }
+      );
+      headings.forEach((el) => observer.observe(el));
+    })();
+  </script>
+</body>
+</html>
+`;
+
+  validateRenderedHtml(fullHtml, headingIds);
+  fs.writeFileSync(path.join(SITE_DIR, "index.html"), fullHtml, "utf8");
+
+  return {
+    outputPath: path.join(SITE_DIR, "index.html"),
+    headingCount: headingIds.size,
+    tocCount: tocItems.length,
+    fontCount,
+    lastUpdated,
+  };
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const result = buildWeb();
+  console.log(
+    `Web built: ${result.outputPath} (${result.headingCount} headings, ${result.tocCount} TOC entries, ${result.fontCount} font subsets, updated ${result.lastUpdated})`,
+  );
+}

@@ -1,24 +1,3 @@
----
-layout: default
-title: 職務経歴書
-permalink: /index.html
-nav_exclude: true
----
-
-<!-- markdownlint-disable MD022 -->
-<!-- textlint-disable -->
-
-## 目次
-{: .no_toc }
-
-- toc
-{:toc}
-
-<!-- textlint-enable -->
-<!-- markdownlint-enable MD022 -->
-
----
-
 # 📝 職務経歴書 要約
 
 20年以上のPlatform Engineering（インフラ・クラウド・セキュリティ・SRE・開発基盤）の実務経験を土台に、AIエンジニアリングの現場実装と、経営層から現場マネージャーまで並走する組織マネジメントを両軸で担うエンジニア・マネージャーです。ハーネス設計、AIOpsやLoop Engineeringを意識した運用構築、リモートエージェント基盤の設計まで自ら実装できるプレイヤーでありながら、AI活用推進・ガバナンス・トークンコスト配分・組織設計を、経営・事業目線と現場目線の双方から意思決定できる点が特徴です。
@@ -37,7 +16,7 @@ AIの進化でエンジニアの役割や組織構造そのものが書き換わ
 
 ## 🚀 直近の主な活動
 
-直近の主な発信3件を紹介します。登壇・記事の一覧は [ページ下部](https://under-the-bridge-hq.github.io/resume/#%E4%B8%BB%E3%81%AA%E6%B4%BB%E5%8B%95%E5%AE%9F%E7%B8%BE) にあります。
+直近の主な発信3件を紹介します。登壇・記事の一覧は [ページ下部](#-主な活動実績) にあります。
 
 - ブログ記事公開（[Software Factoryに向けたリモートエージェントの現在地と、2027年にAgent Harness Groupが作るもの](https://tech.timee.co.jp/entry/2026/12/25/090000)）
 - タイミー・テックタッチ合同イベント登壇（[AIが広がった開発組織で、次に整えるもの](https://speakerdeck.com/kazutb/ai-ga-hirogata-kaihatsu-soshiki-de-tsugini-totonoeru-mono)）
