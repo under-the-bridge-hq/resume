@@ -70,6 +70,38 @@ function getLastUpdatedDate() {
   return new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Tokyo" }).format(new Date());
 }
 
+export function getBuildMeta() {
+  let version = (process.env.RESUME_VERSION || "").trim();
+  if (!version) {
+    try {
+      const tags = execFileSync("git", ["tag", "--list", "v1.1.*", "--sort=v:refname"], {
+        cwd: ROOT_DIR,
+        encoding: "utf8",
+      })
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter((line) => /^v1\.1\.\d+$/.test(line));
+      version = tags.at(-1) || "dev";
+    } catch {
+      version = "dev";
+    }
+  }
+
+  const generatedDate =
+    (process.env.RESUME_DATE || "").trim() ||
+    new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Tokyo" }).format(new Date());
+  const compactDate = generatedDate.replaceAll("-", "");
+  const pdfFilename = `resume_${version}_${compactDate}.pdf`;
+
+  return {
+    version,
+    generatedDate,
+    compactDate,
+    pdfFilename,
+    lastUpdated: getLastUpdatedDate(),
+  };
+}
+
 function copySelfHostedFonts() {
   fs.mkdirSync(FONTS_DIR, { recursive: true });
   const weights = ["400", "500", "700"];
@@ -300,7 +332,7 @@ function validateRenderedHtml(html, headingIds) {
 
 export function buildWeb() {
   const markdown = fs.readFileSync(DOCS_MD, "utf8");
-  const lastUpdated = getLastUpdatedDate();
+  const { version, generatedDate, pdfFilename, lastUpdated } = getBuildMeta();
 
   fs.mkdirSync(ASSETS_DIR, { recursive: true });
   const fontCount = copySelfHostedFonts();
@@ -537,12 +569,12 @@ export function buildWeb() {
           <nav class="masthead-links" aria-label="外部プロフィールリンク">
             ${socialLinksHtml}
           </nav>
-          <span class="masthead-updated">最終更新: ${escapeHtml(lastUpdated)}</span>
+          <span class="masthead-updated">${escapeHtml(version)} / 最終更新: ${escapeHtml(lastUpdated)}</span>
         </div>
       </div>
 
       <div class="masthead-actions">
-        <a class="btn-primary" href="./resume.pdf" download="resume_kazuhiro_hashimoto.pdf">PDF をダウンロード</a>
+        <a class="btn-primary" href="./${escapeHtml(pdfFilename)}" download="${escapeHtml(pdfFilename)}">PDF をダウンロード</a>
         <button class="btn-secondary" type="button" onclick="window.print()">印刷</button>
       </div>
     </div>
@@ -583,31 +615,49 @@ export function buildWeb() {
   <script>
     (() => {
       const links = Array.from(document.querySelectorAll(".sidebar .toc-nav a[href^='#']"));
-      if (!links.length || !("IntersectionObserver" in window)) return;
-      const byId = new Map(links.map((a) => [decodeURIComponent(a.getAttribute("href").slice(1)), a]));
-      const headings = Array.from(byId.keys())
-        .map((id) => document.getElementById(id))
+      if (!links.length) return;
+      const items = links
+        .map((link) => {
+          const id = decodeURIComponent(link.getAttribute("href").slice(1));
+          const heading = document.getElementById(id);
+          return heading ? { link, heading } : null;
+        })
         .filter(Boolean);
+      if (!items.length) return;
 
       let activeLink = null;
-      const setActive = (id) => {
-        const next = byId.get(id);
-        if (!next || next === activeLink) return;
+      let ticking = false;
+      const updateActive = () => {
+        ticking = false;
+        const atBottom =
+          window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+        let current = items[0];
+        if (atBottom) {
+          current = items[items.length - 1];
+        } else {
+          for (const item of items) {
+            if (item.heading.getBoundingClientRect().top <= 120) {
+              current = item;
+            } else {
+              break;
+            }
+          }
+        }
+        if (current.link === activeLink) return;
         if (activeLink) activeLink.classList.remove("is-active");
-        next.classList.add("is-active");
-        activeLink = next;
+        current.link.classList.add("is-active");
+        activeLink = current.link;
       };
 
-      const observer = new IntersectionObserver(
-        (entries) => {
-          const visible = entries
-            .filter((entry) => entry.isIntersecting)
-            .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
-          if (visible.length > 0) setActive(visible[0].target.id);
-        },
-        { rootMargin: "-10% 0px -75% 0px", threshold: 0 }
-      );
-      headings.forEach((el) => observer.observe(el));
+      const onScroll = () => {
+        if (ticking) return;
+        ticking = true;
+        window.requestAnimationFrame(updateActive);
+      };
+
+      window.addEventListener("scroll", onScroll, { passive: true });
+      window.addEventListener("resize", onScroll, { passive: true });
+      updateActive();
     })();
   </script>
 </body>
@@ -622,6 +672,9 @@ export function buildWeb() {
     headingCount: headingIds.size,
     tocCount: tocItems.length,
     fontCount,
+    version,
+    generatedDate,
+    pdfFilename,
     lastUpdated,
   };
 }

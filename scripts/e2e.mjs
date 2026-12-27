@@ -5,6 +5,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { PDFParse } from "pdf-parse";
 import puppeteer from "puppeteer";
+import { getBuildMeta } from "./build-web.mjs";
 import { resolveChromeExecutable, startStaticServer } from "./chrome.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -191,7 +192,8 @@ async function runWebChecks(browser, baseUrl) {
         hasSummary: bodyText.includes("職務経歴書 要約"),
         hasStrengths: bodyText.includes("3つの軸"),
         hasActivities: bodyText.includes("主な活動・実績"),
-        pdfHref: document.querySelector('a[href$="resume.pdf"]')?.getAttribute("href") || "",
+        pdfHref: document.querySelector(".masthead-actions a.btn-primary")?.getAttribute("href") || "",
+        pdfDownload: document.querySelector(".masthead-actions a.btn-primary")?.getAttribute("download") || "",
       };
     });
 
@@ -270,7 +272,51 @@ async function runWebChecks(browser, baseUrl) {
       metrics.hasSummary && metrics.hasStrengths && metrics.hasActivities,
       `[${vp.name}] Missing core sections`,
     );
-    assert.equal(metrics.pdfHref, "./resume.pdf", `[${vp.name}] Missing ./resume.pdf download link`);
+    const buildMeta = getBuildMeta();
+    assert.equal(
+      metrics.pdfHref,
+      `./${buildMeta.pdfFilename}`,
+      `[${vp.name}] Missing versioned PDF href ./${buildMeta.pdfFilename}`,
+    );
+    assert.equal(
+      metrics.pdfDownload,
+      buildMeta.pdfFilename,
+      `[${vp.name}] Missing versioned PDF download attribute ${buildMeta.pdfFilename}`,
+    );
+
+    // Verify desktop sidebar TOC stays pinned during scroll and updates active link.
+    if (vp.name === "desktop") {
+      const scrollCheck = await page.evaluate(async () => {
+        const initialActive =
+          document.querySelector(".sidebar .toc-nav a.is-active")?.textContent?.trim() || "";
+        window.scrollTo({ top: 2200, behavior: "instant" });
+        await new Promise((resolve) =>
+          window.requestAnimationFrame(() => window.requestAnimationFrame(resolve)),
+        );
+        const stickyRect = document.querySelector(".sidebar-sticky").getBoundingClientRect();
+        const scrolledActive =
+          document.querySelector(".sidebar .toc-nav a.is-active")?.textContent?.trim() || "";
+        window.scrollTo({ top: 0, behavior: "instant" });
+        await new Promise((resolve) =>
+          window.requestAnimationFrame(() => window.requestAnimationFrame(resolve)),
+        );
+        return {
+          initialActive,
+          scrolledActive,
+          stickyTop: stickyRect.top,
+          stickyBottom: stickyRect.bottom,
+        };
+      });
+      assert.ok(
+        scrollCheck.stickyTop >= 0 && scrollCheck.stickyTop <= 48 && scrollCheck.stickyBottom > 100,
+        `[desktop] Sidebar TOC failed to stick while scrolled (top=${scrollCheck.stickyTop}, bottom=${scrollCheck.stickyBottom})`,
+      );
+      assert.notEqual(
+        scrollCheck.scrolledActive,
+        scrollCheck.initialActive,
+        `[desktop] Active TOC link did not update after scrolling (remained "${scrollCheck.scrolledActive}")`,
+      );
+    }
 
     // Verify interactive mobile TOC opens and exposes clickable links.
     if (vp.name === "mobile") {
@@ -280,13 +326,15 @@ async function runWebChecks(browser, baseUrl) {
       await page.click(".mobile-toc summary");
     }
 
-    // Verify PDF endpoint is reachable at /resume/resume.pdf.
-    const pdfRes = await fetch(new URL("resume.pdf", baseUrl));
-    assert.equal(pdfRes.status, 200, `[${vp.name}] /resume/resume.pdf must return HTTP 200`);
-    assert.ok(
-      (pdfRes.headers.get("content-type") || "").includes("application/pdf"),
-      `[${vp.name}] /resume/resume.pdf must serve application/pdf`,
-    );
+    // Verify both versioned PDF and stable /resume/resume.pdf alias are reachable.
+    for (const pdfName of [buildMeta.pdfFilename, "resume.pdf"]) {
+      const pdfRes = await fetch(new URL(pdfName, baseUrl));
+      assert.equal(pdfRes.status, 200, `[${vp.name}] /resume/${pdfName} must return HTTP 200`);
+      assert.ok(
+        (pdfRes.headers.get("content-type") || "").includes("application/pdf"),
+        `[${vp.name}] /resume/${pdfName} must serve application/pdf`,
+      );
+    }
 
     if (vp.name === "desktop") {
       await page.screenshot({ path: path.join(ARTIFACTS_DIR, "web-desktop-top.png") });
@@ -366,13 +414,23 @@ function normalizePdfText(text) {
 }
 
 function checkPdfPagination(parsed, info, layout) {
+  const buildMeta = getBuildMeta();
   assert.equal(parsed.total, 10, "PDF must fit in 10 pages");
   assert.equal(info.pages.length, parsed.total, "Missing page dimensions");
+  assert.ok(
+    parsed.pages[0].text.includes(buildMeta.version) &&
+      parsed.pages[0].text.includes(buildMeta.generatedDate),
+    `PDF page 1 header must include version (${buildMeta.version}) and date (${buildMeta.generatedDate})`,
+  );
   const headings = layout.headings.map(normalizePdfText);
   const pages = parsed.pages.map(({ text }, index) => {
     const pageNumber = index + 1;
     const body = normalizePdfText(
-      text.replace(/^Kazuhiro Hashimoto — Curriculum Vitae(?:[^\S\n]+https:\/\/under-the-bridge-hq\.github\.io\/resume\/)?[^\S\n]*$/gm, "")
+      text
+        .replace(
+          /^Kazuhiro Hashimoto — Curriculum Vitae(?:\s*\([^)]+\))?(?:[^\S\n]+https:\/\/under-the-bridge-hq\.github\.io\/resume\/)?[^\S\n]*$/gm,
+          "",
+        )
         .replace(/^https:\/\/under-the-bridge-hq\.github\.io\/resume\/[^\S\n]*$/gm, "")
         .replace(new RegExp(`^\\s*${pageNumber}\\s*/\\s*${parsed.total}\\s*$`, "gm"), ""),
     );

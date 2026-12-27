@@ -223,6 +223,7 @@ body {
 /* Sidebar TOC */
 .sidebar {
   position: relative;
+  align-self: stretch;
 }
 
 .sidebar-sticky {

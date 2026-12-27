@@ -30,20 +30,32 @@ jobs:
       - run: npm ci
       - uses: browser-actions/setup-chrome@v2
         id: setup-chrome
+      - name: Determine release version
+        id: version
+        shell: bash
+        run: |
+          latest=$(git tag --list 'v1.1.*' --sort=v:refname | grep -Ex 'v1\.1\.[0-9]+' | tail -n 1)
+          tag="v1.1.$((10#${latest##*.} + 1))"
+          date_str="$(TZ=Asia/Tokyo date '+%Y-%m-%d')"
+          echo "tag=${tag}" >> "$GITHUB_OUTPUT"
+          echo "date=${date_str}" >> "$GITHUB_OUTPUT"
+          echo "name=${tag}_${date_str//-/}" >> "$GITHUB_OUTPUT"
       - name: Build Web and PDF
         env:
           PUPPETEER_EXECUTABLE_PATH: ${{ steps.setup-chrome.outputs.chrome-path }}
+          RESUME_VERSION: ${{ steps.version.outputs.tag }}
+          RESUME_DATE: ${{ steps.version.outputs.date }}
         run: npm run build
       - name: Create release
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
-          test -s _site/resume.pdf
-          latest=$(git tag --list 'v1.1.*' --sort=v:refname | grep -Ex 'v1\.1\.[0-9]+' | tail -n 1)
-          tag="v1.1.$((10#${latest##*.} + 1))"
-          name="${tag}_$(TZ=Asia/Tokyo date '+%Y%m%d')"
+          tag="${{ steps.version.outputs.tag }}"
+          name="${{ steps.version.outputs.name }}"
+          source_pdf="_site/resume_${name}.pdf"
+          test -s "$source_pdf"
           asset="docs/resume_${name}.pdf"
-          mv _site/resume.pdf "$asset"
+          mv "$source_pdf" "$asset"
           gh release create "$tag" "$asset" --target "$GITHUB_SHA" \
             --title "Release $name" --notes "Resume updated on $name"
