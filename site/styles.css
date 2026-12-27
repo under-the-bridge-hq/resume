@@ -484,6 +484,10 @@ body {
   border-top: 1px solid var(--border-subtle);
 }
 
+.markdown-body .timeline-entry .table-list {
+  list-style-type: disc;
+}
+
 .timeline-company {
   font-weight: 700;
 }
@@ -506,6 +510,10 @@ body {
   padding: 0.75rem 0.9rem 0.85rem;
   border-top: 2px solid var(--wine-muted);
   background: var(--surface);
+}
+
+.skill-card:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
 }
 
 .markdown-body .skill-card h3 {
@@ -807,9 +815,9 @@ body {
     break-inside: avoid;
   }
 
-  .timeline-entry {
+  .markdown-body .timeline-entry {
     gap: 4mm;
-    padding-block: 2.1mm;
+    padding-block: 1.8mm;
   }
 
   .skill-grid {

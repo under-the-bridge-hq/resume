@@ -9,9 +9,54 @@ import { resolveChromeExecutable, startStaticServer } from "./chrome.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = path.resolve(__dirname, "..");
+const DOCS_MD = path.join(ROOT_DIR, "docs", "README.md");
 const SITE_DIR = path.join(ROOT_DIR, "_site");
 const SITE_PDF = path.join(SITE_DIR, "resume.pdf");
 const ARTIFACTS_DIR = path.join(ROOT_DIR, "test-artifacts");
+
+function readExpectedStructure() {
+  const md = fs.readFileSync(DOCS_MD, "utf8");
+  const lines = md.split(/\r?\n/);
+
+  let sectionH1 = "";
+  let sectionH2 = "";
+  let sectionH3 = "";
+  let caseCount = 0;
+  let careerRows = 0;
+  const skillGridMap = new Map();
+
+  for (const line of lines) {
+    if (line.startsWith("# ")) {
+      sectionH1 = line.slice(2).trim();
+      sectionH2 = "";
+      sectionH3 = "";
+    } else if (line.startsWith("## ")) {
+      sectionH2 = line.slice(3).trim();
+      sectionH3 = "";
+    } else if (line.startsWith("### ")) {
+      sectionH3 = line.slice(4).trim();
+      if (sectionH1 === "スキル・技術スタック" && sectionH2) {
+        skillGridMap.set(sectionH2, (skillGridMap.get(sectionH2) || 0) + 1);
+      }
+    } else if (line.startsWith("#### ") && sectionH3 === "代表事例") {
+      caseCount += 1;
+    } else if (
+      sectionH1 === "職歴" &&
+      sectionH2 === "概要" &&
+      line.startsWith("|") &&
+      !/^\|\s*会社\s*\|/.test(line) &&
+      !/^\|\s*:?-/.test(line)
+    ) {
+      careerRows += 1;
+    }
+  }
+
+  return {
+    caseCount,
+    careerRows,
+    skillCardCounts: Array.from(skillGridMap.values()),
+  };
+}
 
 function prepareArtifactsDir() {
   fs.rmSync(ARTIFACTS_DIR, { recursive: true, force: true });
@@ -163,7 +208,12 @@ async function runWebChecks(browser, baseUrl) {
       0,
       `[${vp.name}] Table wrapper overflows viewport width`,
     );
-    assert.equal(metrics.caseLabels.length, 4, `[${vp.name}] Expected four case studies`);
+    const expected = readExpectedStructure();
+    assert.equal(
+      metrics.caseLabels.length,
+      expected.caseCount,
+      `[${vp.name}] Expected ${expected.caseCount} case studies matching docs/README.md`,
+    );
     for (const labels of metrics.caseLabels) {
       assert.deepEqual(labels.slice(0, 2), ["課題", "支援"], `[${vp.name}] Missing case labels or list content`);
       assert.ok(
@@ -173,9 +223,18 @@ async function runWebChecks(browser, baseUrl) {
     }
     assert.ok(metrics.roleHeadingCount > 0 && metrics.rolesInsideCases === 0, `[${vp.name}] Roles must render outside cases`);
     assert.equal(metrics.timelineCount, 1, `[${vp.name}] Expected a career timeline`);
-    assert.ok(metrics.timelineEntryCount > 0 && metrics.hasTimelineContent, `[${vp.name}] Missing career entry content`);
+    assert.equal(
+      metrics.timelineEntryCount,
+      expected.careerRows,
+      `[${vp.name}] Expected ${expected.careerRows} career timeline entries matching docs/README.md`,
+    );
+    assert.equal(metrics.hasTimelineContent, true, `[${vp.name}] Missing career entry content`);
     assert.equal(metrics.timelineOverflows, false, `[${vp.name}] Timeline must fit horizontally`);
-    assert.deepEqual(metrics.skillCardCounts, [3, 2], `[${vp.name}] Expected two skill grids`);
+    assert.deepEqual(
+      metrics.skillCardCounts,
+      expected.skillCardCounts,
+      `[${vp.name}] Expected skill grid counts matching docs/README.md`,
+    );
     assert.ok(metrics.companyMetaCount > 0, `[${vp.name}] Missing company metadata`);
     const expectedColumns = vp.name === "mobile" ? 1 : 2;
     assert.ok(metrics.caseColumns.every((count) => count === expectedColumns), `[${vp.name}] Unexpected case layout`);

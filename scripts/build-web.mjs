@@ -97,8 +97,12 @@ function copySelfHostedFonts() {
 }
 
 function renderCareerTimeline(table, inner) {
-  const headers = Array.from(inner.matchAll(/<th\b[^>]*>(.*?)<\/th>/g), (match) => match[1]);
-  if (headers.join("|") !== "会社|ロール / ポジション|期間|主な業務/経験") {
+  const headers = Array.from(inner.matchAll(/<th\b[^>]*>([\s\S]*?)<\/th>/g), (match) =>
+    match[1].replace(/<[^>]+>/g, "").trim(),
+  );
+  const isCareerTable =
+    headers.length === 4 && headers[0].includes("会社") && headers[2].includes("期間");
+  if (!isCareerTable) {
     return `<div class="table-wrap">${table}</div>`;
   }
 
@@ -111,8 +115,14 @@ function renderCareerTimeline(table, inner) {
       (match) => match[1].trim(),
     );
     if (name) company = name;
-    const items = work.split(/<br\s*\/?>/i)
-      .map((line) => `<li>${line.trim().replace(/^-\s+/, "")}</li>`).join("");
+    const rawItems = /^-\s*/.test(work)
+      ? work.split(/<br\s*\/?>\s*(?=-\s*)/i)
+      : work.split(/<br\s*\/?>/i);
+    const items = rawItems
+      .map((line) => line.trim().replace(/^-\s*/, ""))
+      .filter(Boolean)
+      .map((line) => `<li>${line}</li>`)
+      .join("");
     return `<li class="timeline-entry">
       <div class="timeline-meta">
         <p class="timeline-period">${period.replace(inlineBreak, " ")}</p>
@@ -127,16 +137,63 @@ function renderCareerTimeline(table, inner) {
     : `<div class="table-wrap">${table}</div>`;
 }
 
-function renderCaseBlocks(card) {
-  return card.replace(/<ul>\s*(<li><strong>課題[:：]<\/strong>[\s\S]*)<\/ul>\s*$/u, (list, content) => {
-    const groups = /<li><strong>(課題|支援|成果(?:（支援中）)?)[:：]<\/strong>\s*(<ul>[\s\S]*?<\/ul>)\s*<\/li>/gu;
-    if (content.replace(groups, "").trim()) return list;
+function splitTopLevelListItems(ulInnerHtml) {
+  const items = [];
+  const tagRegex = /<\/?(ul|ol|li)\b[^>]*>/gi;
+  let depth = 0;
+  let itemStart = -1;
 
-    const blocks = Array.from(content.matchAll(groups), ([, label, body]) =>
-      `<div class="case-block"><h5 class="case-label">${label}</h5><div class="case-body">${body}</div></div>`,
+  for (const match of ulInnerHtml.matchAll(tagRegex)) {
+    const tag = match[0].toLowerCase();
+    const isClose = tag.startsWith("</");
+    const name = match[1].toLowerCase();
+
+    if (name === "li" && !isClose && depth === 0) {
+      itemStart = match.index + match[0].length;
+      depth = 1;
+    } else if (name === "li" && isClose && depth === 1) {
+      items.push(ulInnerHtml.slice(itemStart, match.index).trim());
+      itemStart = -1;
+      depth = 0;
+    } else if (depth > 0) {
+      depth += isClose ? -1 : 1;
+    }
+  }
+  return items;
+}
+
+function renderCaseBlocks(card) {
+  const startMatch = card.match(/<ul>\s*<li><strong>課題[:：]<\/strong>/u);
+  if (!startMatch) return card;
+
+  const ulStart = startMatch.index;
+  const tagRegex = /<\/?ul\b[^>]*>/gi;
+  tagRegex.lastIndex = ulStart;
+  let depth = 0;
+  let ulEnd = -1;
+
+  for (let match = tagRegex.exec(card); match !== null; match = tagRegex.exec(card)) {
+    depth += match[0].startsWith("</") ? -1 : 1;
+    if (depth === 0) {
+      ulEnd = match.index + match[0].length;
+      break;
+    }
+  }
+  if (ulEnd === -1) return card;
+
+  const ulInner = card.slice(ulStart + 4, ulEnd - 5);
+  const topItems = splitTopLevelListItems(ulInner);
+  const blocks = [];
+
+  for (const item of topItems) {
+    const match = item.match(/^<strong>(課題|支援|成果(?:（支援中）)?)[:：]<\/strong>\s*([\s\S]+)$/u);
+    if (!match) return card;
+    blocks.push(
+      `<div class="case-block"><h5 class="case-label">${match[1]}</h5><div class="case-body">${match[2].trim()}</div></div>`,
     );
-    return `<div class="case-blocks">${blocks.join("\n")}</div>`;
-  });
+  }
+
+  return `${card.slice(0, ulStart)}<div class="case-blocks">${blocks.join("\n")}</div>${card.slice(ulEnd)}`;
 }
 
 function enhanceRenderedHtml(rawHtml) {

@@ -21,7 +21,7 @@ AIの進化でエンジニアの役割や組織構造そのものが書き換わ
 - ブログ記事公開（[Software Factoryに向けたリモートエージェントの現在地と、2027年にAgent Harness Groupが作るもの](https://tech.timee.co.jp/entry/2026/12/25/090000)）
 - タイミー・テックタッチ合同イベント登壇（[AIが広がった開発組織で、次に整えるもの](https://speakerdeck.com/kazutb/ai-ga-hirogata-kaihatsu-soshiki-de-tsugini-totonoeru-mono)）
 - Cloud Operator Days Tokyo 2026 クロージングイベント パネルディスカッション登壇（[AIハーネスエンジニアリング最前線](https://cloud.watch.impress.co.jp/docs/event/2140589.html)）
-- 複数社でAI駆動開発・ガバナンス整備、AIOpsやLoop Engineeringの運用構築、クラウド基盤刷新を支援
+- 複数社でAI駆動開発・ガバナンス整備、AIOpsやLoop Engineeringの運用構築、クラウド基盤刷新と組織設計を支援
 
 ---
 
@@ -260,14 +260,14 @@ AI時代に重要性が増すPlatform Engineering（インフラ・クラウド�
 
 ### 株式会社タイミー（現職/本業）
 
-#### Agent Harness Group マネージャー（2026/05〜）
+#### Agent Harness Group グループマネージャー（2026/05〜）
 
 数百名規模のプロダクト開発組織で、AI駆動開発推進・AIガバナンス整備・AIトークンコストマネジメントの仕組み化を推進しています。
 
 - **生産性と安全性の共進化**: AI開発生産性の向上（加速）、AI生成コードのセキュリティ・品質計測（統制）、AI活用の組織文化と学習促進（醸成）を並走推進
 - **ハーネスエンジニアリングの実践**: ガイド（事前指示）とセンサー（事後検知）の両立により品質を担保し、個別レビューから環境設計による再発防止（Human on the Loop）へ転換
 - **AI-DLC（AI-Driven Development Life Cycle）の組織展開**: AWSとの共同研修「Unicorn Gym」を企画・実施（11チーム約69名参加）。1ヶ月でSkills数を3→78、CLAUDE.md保有リポジトリを3→37へ拡大し、暗黙知を形式知へ変換する「Knowledge-as-Code」を推進
-- **トークンコストマネジメントと開発生産性の可視化**: 定額制から従量制への移行に伴いトークン上限申請フローを構築。一律上限ではアウトカムの機会を逃すと判断して「抑制ではなく配分」の方針を採用（[登壇資料](https://speakerdeck.com/kazutb/yi-zhi-dehanakupei-fen-he-taiminotokunkosutotonoxiang-kihe-ifang)）し、OpenTelemetryでトークン利用を可視化・共有
+- **トークンコストマネジメントと開発生産性の可視化**: 定額制から従量制への移行に伴いトークン上限申請フローを構築。一律上限ではアウトカムの機会を逃すと判断し「抑制ではなく配分」の方針を採用（[登壇資料](https://speakerdeck.com/kazutb/yi-zhi-dehanakupei-fen-he-taiminotokunkosutotonoxiang-kihe-ifang)）。OpenTelemetryによるトークン利用の可視化と効率化ノウハウの組織的共有を推進
 
 #### Platform Engineering グループマネージャー（2024/07〜2026/04）
 
@@ -289,7 +289,7 @@ AI時代に重要性が増すPlatform Engineering（インフラ・クラウド�
 *(社員数約5,000人 / 所属部門は約500人規模)*
 
 - **高負荷ゲームサービスの技術基盤刷新**: グローバル展開経験を活かし、高負荷・高可用性が求められるサービス基盤を技術負債返済のフェーズで刷新
-- **無停止クラウドマイグレーションとコンテナ化**: 停止による逸失利益が数億円規模となる前提でIaaSからKubernetesへの無停止移行を設計・完遂し、移行後にレイテンシ30%改善を達成（マイクロサービス化に伴う複雑性をKubernetesで抽象化する方針を開発者と合意）
+- **無停止クラウドマイグレーションとコンテナ化**: 停止による逸失利益が数億円規模となる前提でIaaSからKubernetesへの段階的な無停止移行を設計・完遂し、移行後にレイテンシ30%改善を達成（マイクロサービス化に伴う複雑性をKubernetesで抽象化する方針を開発者と合意）
 - **クラウド/コンテナセキュリティの確立**: ガイドライン整備と自動チェック体制を構築し、CISベンチマークに基づく堅牢化を推進
 - **SREチームの構築**: 採用戦略の策定とチームビルド（0→5名）、カスタムSLI/SLOフレームワークの開発・導入を担当
 
