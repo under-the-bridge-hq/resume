@@ -1,111 +1,36 @@
 # AGENTS.md
 
-このリポジトリで作業する AI エージェント（Claude Code / Codex）向けの共通ガイド。`CLAUDE.md` は本ファイルを参照するだけで、内容は本ファイルを正とする。
+このリポジトリで作業する AI エージェント向けの最小契約と参照ガイド。`CLAUDE.md` は本ファイルを参照するだけで、内容は本ファイルを正とする。
 
 ## プロジェクト概要
 
-職務経歴書をMarkdownで管理し、GitHub Pages（Jekyll）でWeb公開、PDF生成するリポジトリ。
+職務経歴書を Markdown で管理し、GitHub Pages（Jekyll）で Web 公開、PDF 生成するリポジトリ。
 
-## コマンド
-
-```bash
-# 依存関係インストール
-npm ci
-
-# Lint実行（textlint + markdownlint）
-npm run lint
-
-# Jekyllローカルプレビュー（Docker を起動し、初回はイメージをビルド）
-task docker:build
-task serve
-
-# Jekyllビルド（上記イメージを使い、リポジトリ直下で実行）
-task build
-
-# PDF生成（上記でビルドした HTML を使用）
-npm run setup # 初回のみ Chrome を導入
-npm run build:pdf
-```
-
-## ファイル構成
+## 参照先
 
 - `docs/README.md` - 経歴書の本体（編集対象）
-- `.textlintrc.json` - 日本語の文章校正ルール
-- `.markdownlint.jsonc` - Markdownフォーマットルール
+- `.agents/skills/resume-update/SKILL.md` - 経歴書の更新手順・編集ルール・訴求方針・筆者の思考スタイル（`.claude/skills/resume-update` からも同ファイルを参照）
+- `.textlintrc.json` / `.markdownlint.jsonc` - 文章校正・Markdown 整形ルール
 - `pdf/generate.js` - Puppeteer で Jekyll の HTML を A4 の PDF に変換するスクリプト
 
-## 経歴書の更新ルール
+## 強い契約
 
-- 冒頭の「直近の主な活動」は登壇の直近3件までとする。登壇を追加するときは、最も古い登壇を外す。
-- 登壇・記事は「主な活動・実績」に1件1項目（イベント名とリンクの行、説明1行）で追加する。
+- **事実に基づかない記載をしない**: 一次情報（リポジトリ、公開記事、本人確認）で裏付けのない実績や数値を書かない。支援内容と成果、提案と反映を区別する。
+- **匿名化と秘密情報の保護**: クライアント企業の実名、非公開の具体数値（件数・金額・細目など）、認証情報や内部パスを `docs/README.md`・commit message・PR に書かない。
+- **AI 帰属表記を書かない**: commit message や PR のタイトル・本文・コメントに `Co-authored-by` や AI による作成を示す表記を書かない。
+- **Lint を通してから PR を出す**: `docs/README.md` を変更したら `npm run lint` がエラー 0 で通ることを確認する。編集フック（`scripts/lint-on-edit.cjs`）が動かない環境やシェル編集時は手動で実行する。
 
-## Lint設定の特徴
+## コマンドと CI/CD
 
-### 編集後の自動チェック
+```bash
+npm ci              # 依存関係インストール
+npm run lint        # textlint + markdownlint
+task docker:build   # Jekyll 用 Docker イメージのビルド（初回）
+task serve          # Jekyll ローカルプレビュー
+task build          # Jekyll HTML ビルド
+npm run setup       # PDF 生成用 Chrome 導入（初回のみ）
+npm run build:pdf   # A4 PDF 生成（task build 後の HTML を使用）
+```
 
-編集フックは作業中の worktree で `npm run lint` を実行する。対象は `Edit`・`Write` による `docs/README.md` の編集と、`apply_patch` によるすべての編集。シェルで経歴書を変更した場合は手動で実行する。
-
-初回は `/hooks` でプロジェクトの `.codex/config.toml` にある `PostToolUse` の内容を確認して信頼する。端末の `.codex/hooks.json` に旧 `lint-on-edit.sh` が登録されている場合は、先にそのフックだけを無効にする。agmsg の `SessionStart`・`SessionEnd` は有効のまま使う。
-
-### textlint
-
-- 日本語校正に特化（句読点、助詞重複、冗長表現など）
-- `max-kanji-continuous-len: 6`（漢字連続6文字まで、`allow: ["普通自動車第一種運転免許"]`）
-- `sentence-length: 150`（1文150文字まで）
-- `textlint-filter-rule-comments` 有効: `<!-- textlint-disable -->` / `<!-- textlint-enable -->` でインライン無効化可能
-
-### markdownlint
-
-- `MD013`: 行長250文字（テーブル対応）
-- `MD025`, `MD033`, `MD036`, `MD041`: 無効化（柔軟な見出し・テーブル記法のため）
-
-## CI/CD
-
-- PR では経歴書や lint 設定の変更時に lint を実行する。`docs/` や `pdf/` の変更時は Jekyll のビルドと PDF 生成を検証し、npm の依存関係の変更時は両方を実行する。
-- main の `docs/README.md` 更新時と手動実行時は、PDF を生成してから対象コミットに次の `v1.1.N` タグを付け、PDF を添付したリリースを公開する。
-- mainマージでGitHub Pagesに自動デプロイ
-
-## 筆者の傾向・思考スタイル
-
-ref: [book_reading/CLAUDE.md](https://github.com/under-the-bridge-hq/book_reading/blob/main/CLAUDE.md)
-
-### 立場・経験
-
-- 日本のミドル〜シニアクラス以上のエンジニア（リードエンジニアまたはマネージャー層）
-- **SRE・プラットフォームエンジニア**としての業務が中心
-  - CI/CD、ツール整備、信頼性、コンプライアンス等のプラットフォーム寄りのトピックに関心が高い
-  - 開発者チームを「顧客」として捉え、彼らの生産性向上・障害削減を自チームの価値として可視化する視点
-  - オンコール、ポストモーテム、ランブック整備など信頼性エンジニアリングの実務経験
-- マネージャー・リーダー視点から「逆算した行動」を考える思考法
-
-### 核となる概念
-
-#### 情報の非対称性
-
-マネージャーとIC間、評価者と被評価者間、チーム間の認識ギャップ。日本企業では縦割り文化（サイロ）により深刻化しやすい。
-
-- 対策: 戦略会議への参加依頼、PRDを読む時間の確保、他部門との直接対話で**能動的に情報を取りに行く**
-
-#### 信頼資本（Trust Capital）
-
-コミュニケーションと関係構築の土台。影響力の源泉。
-
-- 構成要素: 肩書き・権限、在籍期間、専門知識、実績、**仕事の可視化**
-- 「やっても知られなければ蓄積されない」ため、成果の可視化は意識的に行う
-
-#### T字型人材
-
-専門領域の深さだけでなく、周辺技術・オペレーション・隣接領域への**厚み**がアウトプットに寄与する。
-
-### 意思決定・アプローチ
-
-- **課題起点**:「どのプロセス/ツールを導入すべきか」ではなく「最大の課題は何か」から逆算
-- **「完璧」より「十分良い」**: 完璧なアーキテクチャーより、現在のビジネスニーズを満たす「十分良い」を選ぶ
-- **ワンウェイドア vs ツーウェイドア**: 可逆な決定は素早く、不可逆な決定は慎重に
-
-### リーダー/アーキテクトとしての振る舞い
-
-- **自身がボトルネックにならない**: 他者が自律的に判断できる仕組み・組織をつくる
-- **メンターとしての振る舞い**: 答えを与えるのではなく、質問を投げかけ、トレードオフを提示し、相手が自ら決定できるよう導く
-- **ビジネス理解**: 技術的判断は常にビジネス目標との整合性を意識。決算の説明会資料や中期経営計画を読み、経営層の投資方針を把握
-- **現場感覚の維持**:「象牙の塔のアーキテクト」にならない。コードや技術の現場に留まりつつ戦略的議論にも参加
+- PR では変更対象に応じて lint・Jekyll ビルド・PDF 生成を検証する。
+- `main` マージで GitHub Pages を自動デプロイし、`docs/README.md` 更新時は PDF を添付した `v1.1.N` リリースを自動公開する。
