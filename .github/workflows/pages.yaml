@@ -76,11 +76,13 @@ jobs:
 
           date_str="$(TZ=Asia/Tokyo date '+%Y-%m-%d')"
           name="${tag}_${date_str//-/}"
-          echo "tag=${tag}" >> "$GITHUB_OUTPUT"
-          echo "date=${date_str}" >> "$GITHUB_OUTPUT"
-          echo "name=${name}" >> "$GITHUB_OUTPUT"
-          echo "pdf_filename=resume_${name}.pdf" >> "$GITHUB_OUTPUT"
-          echo "should_release=${should_release}" >> "$GITHUB_OUTPUT"
+          {
+            echo "tag=${tag}"
+            echo "date=${date_str}"
+            echo "name=${name}"
+            echo "pdf_filename=resume_${name}.pdf"
+            echo "should_release=${should_release}"
+          } >> "$GITHUB_OUTPUT"
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
