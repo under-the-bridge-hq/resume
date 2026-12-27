@@ -71,8 +71,13 @@ function getLastUpdatedDate() {
 }
 
 export function getBuildMeta() {
-  let version = (process.env.RESUME_VERSION || "").trim();
-  if (!version) {
+  const envVersion = (process.env.RESUME_VERSION || "").trim();
+  let version = envVersion;
+  if (version) {
+    if (!/^(?:v\d+\.\d+\.\d+|dev)$/.test(version)) {
+      throw new Error(`Invalid RESUME_VERSION: "${version}" (expected vX.Y.Z or dev)`);
+    }
+  } else {
     try {
       const tags = execFileSync("git", ["tag", "--list", "v1.1.*", "--sort=v:refname"], {
         cwd: ROOT_DIR,
@@ -87,9 +92,12 @@ export function getBuildMeta() {
     }
   }
 
+  const envDate = (process.env.RESUME_DATE || "").trim();
+  if (envDate && !/^\d{4}-\d{2}-\d{2}$/.test(envDate)) {
+    throw new Error(`Invalid RESUME_DATE: "${envDate}" (expected YYYY-MM-DD)`);
+  }
   const generatedDate =
-    (process.env.RESUME_DATE || "").trim() ||
-    new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Tokyo" }).format(new Date());
+    envDate || new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Tokyo" }).format(new Date());
   const compactDate = generatedDate.replaceAll("-", "");
   const pdfFilename = `resume_${version}_${compactDate}.pdf`;
 
@@ -666,6 +674,11 @@ export function buildWeb() {
 
   validateRenderedHtml(fullHtml, headingIds);
   fs.writeFileSync(path.join(SITE_DIR, "index.html"), fullHtml, "utf8");
+  fs.writeFileSync(
+    path.join(SITE_DIR, "build-meta.json"),
+    `${JSON.stringify({ version, generatedDate, compactDate: generatedDate.replaceAll("-", ""), pdfFilename, lastUpdated }, null, 2)}\n`,
+    "utf8",
+  );
 
   return {
     outputPath: path.join(SITE_DIR, "index.html"),

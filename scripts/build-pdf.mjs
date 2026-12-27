@@ -8,23 +8,24 @@ import { resolveChromeExecutable, startStaticServer } from "./chrome.mjs";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = path.resolve(__dirname, "..");
 const SITE_DIR = path.join(ROOT_DIR, "_site");
+const SITE_META_JSON = path.join(SITE_DIR, "build-meta.json");
 const SITE_PDF_ALIAS = path.join(SITE_DIR, "resume.pdf");
 const DOCS_PDF = path.join(ROOT_DIR, "docs", "README.pdf");
+
+function readSiteBuildMeta() {
+  if (fs.existsSync(SITE_META_JSON)) {
+    return JSON.parse(fs.readFileSync(SITE_META_JSON, "utf8"));
+  }
+  return getBuildMeta();
+}
 
 export async function buildPdf() {
   if (!fs.existsSync(path.join(SITE_DIR, "index.html"))) {
     throw new Error("_site/index.html does not exist. Run `npm run build:web` first.");
   }
 
-  const { version, generatedDate, pdfFilename } = getBuildMeta();
+  const { version, generatedDate, pdfFilename } = readSiteBuildMeta();
   const versionedPdf = path.join(SITE_DIR, pdfFilename);
-
-  // Remove stale versioned PDFs from previous local builds so _site stays clean.
-  for (const name of fs.readdirSync(SITE_DIR)) {
-    if (/^resume_.+\.pdf$/.test(name) && name !== pdfFilename) {
-      fs.rmSync(path.join(SITE_DIR, name), { force: true });
-    }
-  }
 
   const server = await startStaticServer(SITE_DIR, { basePath: "/resume", port: 0 });
   const executablePath = resolveChromeExecutable();
@@ -61,6 +62,14 @@ export async function buildPdf() {
 
     fs.copyFileSync(versionedPdf, SITE_PDF_ALIAS);
     fs.copyFileSync(versionedPdf, DOCS_PDF);
+
+    // Clean stale versioned PDFs only after the new versioned PDF and aliases succeed.
+    for (const name of fs.readdirSync(SITE_DIR)) {
+      if (/^resume_.+\.pdf$/.test(name) && name !== pdfFilename) {
+        fs.rmSync(path.join(SITE_DIR, name), { force: true });
+      }
+    }
+
     const sizeKb = (fs.statSync(versionedPdf).size / 1024).toFixed(1);
     return { versionedPdf, sitePdf: SITE_PDF_ALIAS, docsPdf: DOCS_PDF, pdfFilename, sizeKb };
   } finally {

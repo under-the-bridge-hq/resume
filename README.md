@@ -1,8 +1,7 @@
 # 職務経歴書
 
 [![markdown lint](https://github.com/under-the-bridge-hq/resume/actions/workflows/lint.yaml/badge.svg)](https://github.com/under-the-bridge-hq/resume/actions/workflows/lint.yaml)
-[![PDF](https://github.com/under-the-bridge-hq/resume/actions/workflows/release.yaml/badge.svg)](https://github.com/under-the-bridge-hq/resume/actions/workflows/release.yaml)
-[![GitHub Pages](https://github.com/under-the-bridge-hq/resume/actions/workflows/pages.yaml/badge.svg)](https://github.com/under-the-bridge-hq/resume/actions/workflows/pages.yaml)
+[![GitHub Pages & PDF Release](https://github.com/under-the-bridge-hq/resume/actions/workflows/pages.yaml/badge.svg)](https://github.com/under-the-bridge-hq/resume/actions/workflows/pages.yaml)
 
 ## ファイル
 
