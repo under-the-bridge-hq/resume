@@ -305,7 +305,132 @@ async function runWebChecks(browser, baseUrl) {
   }
 }
 
-async function runPdfChecks() {
+async function inspectPrintLayout(browser, baseUrl) {
+  const page = await browser.newPage();
+  try {
+    await page.setViewport({ width: 688, height: 1017 });
+    await page.emulateMediaType("print");
+    await page.goto(baseUrl, { waitUntil: "networkidle0" });
+    await page.evaluate(() => document.fonts.ready);
+    const layout = await page.evaluate(() => {
+      const body = document.querySelector(".markdown-body");
+      const headingSelector = "h1, h2, h3, h4";
+      const contentSelector = `${headingSelector}, p, li`;
+      const blocks = (root, selector) =>
+        [...root.querySelectorAll(selector)].map((element) => element.innerText.trim()).filter(Boolean);
+      const groups = (selector, items = contentSelector) =>
+        [...body.querySelectorAll(selector)].map((group) => blocks(group, items));
+
+      const recentHeading = [...body.querySelectorAll(":scope > h2")]
+        .find((heading) => heading.innerText === "直近の主な活動");
+      const recentActivities = [];
+      for (let node = recentHeading?.nextElementSibling; node && node.matches("p, ul"); node = node.nextElementSibling) {
+        if (node.matches("p")) recentActivities.push(node.innerText);
+        else recentActivities.push(...blocks(node, "li"));
+      }
+
+      const skillHeading = [...body.querySelectorAll(":scope > h1")]
+        .find((heading) => heading.innerText === "スキル・技術スタック");
+      const skills = [];
+      for (let node = skillHeading; node; node = node.nextElementSibling) {
+        if (node !== skillHeading && node.matches("h1")) break;
+        if (node.matches(contentSelector)) skills.push(node.innerText);
+        else skills.push(...blocks(node, contentSelector));
+      }
+
+      const { clientWidth, scrollWidth } = document.documentElement;
+      return {
+        clientWidth,
+        scrollWidth,
+        headings: blocks(body, headingSelector),
+        recentActivities,
+        serviceDomains: groups(".service-domain"),
+        skills,
+        timelineEntries: groups(".timeline-entry", ".timeline-period, .timeline-company, .timeline-role, .table-list li"),
+        currentCompanies: groups(".career-company:not(.is-past)"),
+        pastCompanies: groups(".career-company.is-past"),
+      };
+    });
+    assert.ok(
+      layout.scrollWidth <= layout.clientWidth,
+      `[print] Horizontal overflow: ${layout.scrollWidth} > ${layout.clientWidth}`,
+    );
+    return layout;
+  } finally {
+    await page.close();
+  }
+}
+
+function normalizePdfText(text) {
+  return text.normalize("NFKC").replace(/[\s\u200B\u00AD]/gu, "").replaceAll("‧", "・");
+}
+
+function checkPdfPagination(parsed, info, layout) {
+  assert.equal(parsed.total, 10, "PDF must fit in 10 pages");
+  assert.equal(info.pages.length, parsed.total, "Missing page dimensions");
+  const headings = layout.headings.map(normalizePdfText);
+  const pages = parsed.pages.map(({ text }, index) => {
+    const pageNumber = index + 1;
+    const body = normalizePdfText(
+      text.replace(/^Kazuhiro Hashimoto — Curriculum Vitae(?:[^\S\n]+https:\/\/under-the-bridge-hq\.github\.io\/resume\/)?[^\S\n]*$/gm, "")
+        .replace(/^https:\/\/under-the-bridge-hq\.github\.io\/resume\/[^\S\n]*$/gm, "")
+        .replace(new RegExp(`^\\s*${pageNumber}\\s*/\\s*${parsed.total}\\s*$`, "gm"), ""),
+    );
+    assert.ok(body.length >= 180, `PDF page ${pageNumber} has only ${body.length} body characters`);
+    const hangingHeading = headings.find((heading) => body.endsWith(heading));
+    assert.equal(hangingHeading, undefined, `PDF page ${pageNumber} ends with a heading: ${hangingHeading}`);
+    return body;
+  });
+
+  for (const { pageNumber, width, height } of info.pages) {
+    assert.ok(
+      Math.abs(width - 595) <= 3 && Math.abs(height - 842) <= 3,
+      `PDF page ${pageNumber} is not A4 portrait: ${width} × ${height} pt`,
+    );
+  }
+  assert.ok(
+    info.pages.some(({ links }) => links.some(({ url }) => /^https?:\/\//i.test(url))),
+    "PDF must contain a clickable external link",
+  );
+
+  const startsWith = (page, heading) => {
+    assert.ok(pages[page - 1].startsWith(normalizePdfText(heading)), `PDF page ${page} must begin with ${heading}`);
+  };
+  const includesBlocks = (page, blocks) => {
+    for (const block of blocks) {
+      assert.ok(
+        pages[page - 1].includes(normalizePdfText(block)),
+        `PDF page ${page} is missing or splits: ${block.slice(0, 65)}`,
+      );
+    }
+  };
+
+  assert.ok(layout.recentActivities.length > 0, "Missing recent activity content in print layout");
+  includesBlocks(1, ["職務経歴書 要約", "3つの軸", "直近の主な活動", ...layout.recentActivities]);
+  assert.match(pages[0], /橋本|KazuhiroHashimoto/, "PDF page 1 must include author name");
+  assert.ok(!pages[0].includes("副業支援のご案内"), "Client services must start after the cover");
+  startsWith(2, "副業支援のご案内");
+  assert.equal(layout.serviceDomains.length, 3, "Expected three service domains");
+  includesBlocks(2, ["ご支援可能な領域", ...layout.serviceDomains.flat()]);
+  startsWith(3, "主な副業支援実績");
+  assert.ok(!pages[1].includes("主な副業支援実績"), "Support results must start after the service domains");
+
+  startsWith(6, "スキル・技術スタック");
+  assert.ok(layout.skills.length > 1, "Missing skill content in print layout");
+  includesBlocks(6, layout.skills);
+  startsWith(7, "職歴");
+  assert.equal(layout.timelineEntries.length, 10, "Expected 10 career timeline entries");
+  includesBlocks(7, ["概要", ...layout.timelineEntries.flat()]);
+
+  startsWith(8, "詳細");
+  assert.equal(layout.currentCompanies.length, 2, "Expected two current employers");
+  includesBlocks(8, layout.currentCompanies.flat());
+  assert.equal(layout.pastCompanies.length, 4, "Expected four past employers");
+  startsWith(9, "株式会社スクウェア・エニックス");
+  includesBlocks(9, layout.pastCompanies.flat());
+}
+
+async function runPdfChecks(layout) {
   assert.ok(fs.existsSync(SITE_PDF), "_site/resume.pdf must exist");
   const buffer = fs.readFileSync(SITE_PDF);
   assert.ok(buffer.length > 20 * 1024, `PDF seems too small (${buffer.length} bytes)`);
@@ -317,49 +442,21 @@ async function runPdfChecks() {
 
   const parser = new PDFParse({ data: buffer });
   let parsed;
+  let info;
   try {
     parsed = await parser.getText();
+    info = await parser.getInfo({ parsePageInfo: true });
   } finally {
     await parser.destroy();
   }
 
-  assert.ok(
-    parsed.total >= 5 && parsed.total <= 14,
-    `PDF page count (${parsed.total}) outside expected range [5..14]`,
-  );
-
-  // Guard against blank or almost-empty spillover pages (excluding running header/footer text).
-  for (let idx = 0; idx < parsed.pages.length; idx += 1) {
-    const cleaned = (parsed.pages[idx]?.text || "")
-      .replace(/Kazuhiro Hashimoto — Curriculum Vitae/g, "")
-      .replace(/https:\/\/under-the-bridge-hq\.github\.io\/resume\//g, "")
-      .replace(/\d+\s*\/\s*\d+/g, "")
-      .replace(/\s+/g, "");
-    assert.ok(
-      cleaned.length >= 120,
-      `PDF page ${idx + 1}/${parsed.total} looks nearly empty (${cleaned.length} body chars) — adjust print spacing to avoid lonely spillover pages`,
-    );
-  }
+  checkPdfPagination(parsed, info, layout);
 
   const fullText = parsed.text;
   assert.equal(/\{:toc\}/.test(fullText), false, "Raw {:toc} leaked into PDF text");
   assert.equal(/\*\*/.test(fullText), false, "Raw ** leaked into PDF text");
   assert.equal(/layout:\s*default/.test(fullText), false, "Raw frontmatter leaked into PDF text");
 
-  const page1Text = parsed.pages[0]?.text || "";
-  assert.ok(
-    page1Text.includes("橋本") || page1Text.includes("Kazuhiro Hashimoto"),
-    "PDF page 1 must include author name",
-  );
-  assert.ok(page1Text.includes("職務経歴書 要約"), "PDF page 1 must include 職務経歴書 要約");
-  assert.ok(page1Text.includes("3つの軸"), "PDF page 1 must include 3つの軸（強み）");
-  assert.ok(page1Text.includes("直近の主な活動"), "PDF page 1 must include recent activities");
-  assert.ok(!page1Text.includes("副業支援のご案内"), "Client services must start after the cover");
-  const page2Text = (parsed.pages[1]?.text || "")
-    .replace(/Kazuhiro Hashimoto — Curriculum Vitae/g, "")
-    .replace(/https:\/\/under-the-bridge-hq\.github\.io\/resume\//g, "")
-    .trimStart();
-  assert.ok(page2Text.startsWith("副業支援のご案内"), "PDF page 2 must open with client services");
   assert.ok(/主な活動[・‧]実績/.test(fullText), "PDF must include 主な活動・実績");
 
   fs.copyFileSync(SITE_PDF, path.join(ARTIFACTS_DIR, "resume.pdf"));
@@ -384,7 +481,8 @@ try {
     args: ["--no-sandbox", "--disable-setuid-sandbox"],
   });
   await runWebChecks(browser, server.url);
-  await runPdfChecks();
+  const printLayout = await inspectPrintLayout(browser, server.url);
+  await runPdfChecks(printLayout);
   console.log(`All E2E checks passed. Artifacts saved in ${ARTIFACTS_DIR}`);
 } finally {
   try {

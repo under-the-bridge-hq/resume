@@ -423,6 +423,59 @@ export function buildWeb() {
     state.tokens = output;
   });
 
+  md.core.ruler.push("resume_print_groups", (state) => {
+    const groups = [];
+    const output = [];
+    let chapter = "";
+    let subsection = "";
+
+    const openGroup = (level, className) => {
+      const token = new state.Token("resume_group_open", "section", 1);
+      token.attrSet("class", className);
+      output.push(token);
+      groups.push(level);
+    };
+
+    const closeGroups = (level) => {
+      while (groups.length && groups.at(-1) >= level) {
+        output.push(new state.Token("resume_group_close", "section", -1));
+        groups.pop();
+      }
+    };
+
+    for (const [index, token] of state.tokens.entries()) {
+      if (token.level === 0 && token.type === "hr") closeGroups(1);
+      if (token.level === 0 && token.type === "heading_open") {
+        const level = Number(token.tag.slice(1));
+        const title = state.tokens[index + 1].content.trim();
+        closeGroups(level);
+
+        if (level === 1) {
+          chapter = title;
+          subsection = "";
+          if (title === "副業支援のご案内") openGroup(1, "services-intro");
+        } else if (level === 2) {
+          subsection = title;
+          if (chapter === "副業支援のご案内" && title === "主な副業支援実績") {
+            closeGroups(1);
+            token.attrJoin("class", "support-results-heading");
+          }
+        } else if (level === 3) {
+          if (chapter === "副業支援のご案内" && subsection === "ご支援可能な領域") {
+            openGroup(3, "service-domain");
+          } else if (chapter === "職歴" && subsection === "詳細") {
+            const className = title.includes("（現職") ? "career-company" : "career-company is-past";
+            openGroup(3, className);
+          }
+        }
+      }
+      output.push(token);
+    }
+
+    closeGroups(1);
+    state.tokens = output;
+  });
+
   const defaultLinkOpen =
     md.renderer.rules.link_open ||
     ((tokens, idx, options, _env, self) => self.renderToken(tokens, idx, options));
