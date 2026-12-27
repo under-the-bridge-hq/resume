@@ -19,23 +19,36 @@ const triggerRebuild = (source) => {
   timer = setTimeout(() => {
     try {
       const result = buildWeb();
-      console.log(`[rebuild:${source}] ${result.headingCount} headings (${new Date().toLocaleTimeString("ja-JP")})`);
+      console.log(
+        `[rebuild:${source}] ${result.headingCount} headings (${new Date().toLocaleTimeString("ja-JP")})`,
+      );
     } catch (error) {
       console.error(`[rebuild:${source}] failed:`, error.message);
     }
   }, 120);
 };
 
-const watchTargets = [
-  path.join(ROOT_DIR, "docs", "README.md"),
-  path.join(ROOT_DIR, "site", "styles.css"),
+// Watch parent directories instead of individual files so atomic editor saves
+// (which replace the inode) continue triggering rebuilds on macOS and Linux.
+const watchDirs = [
+  { dir: path.join(ROOT_DIR, "docs"), target: "README.md" },
+  { dir: path.join(ROOT_DIR, "site"), target: "styles.css" },
 ];
 
-const watchers = watchTargets.map((target) =>
-  fs.watch(target, () => triggerRebuild(path.basename(target))),
-);
+const watchers = watchDirs.map(({ dir, target }) => {
+  const watcher = fs.watch(dir, (_eventType, filename) => {
+    if (!filename || filename.toString() === target) {
+      triggerRebuild(target);
+    }
+  });
+  watcher.on("error", (err) => {
+    console.error(`[watch:${target}] error:`, err.message);
+  });
+  return watcher;
+});
 
 const shutdown = async () => {
+  clearTimeout(timer);
   watchers.forEach((w) => w.close());
   await server.close();
   process.exit(0);

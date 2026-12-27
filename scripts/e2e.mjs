@@ -23,13 +23,18 @@ function renderPdfPreviewsIfAvailable(pdfPath, outputDir) {
     execFileSync("pdftoppm", ["-png", "-r", "130", pdfPath, path.join(outputDir, "pdf-page")], {
       stdio: "pipe",
     });
-    const rendered = fs
-      .readdirSync(outputDir)
-      .filter((name) => /^pdf-page-\d+\.png$/.test(name))
-      .sort();
-    return rendered;
-  } catch {
-    return [];
+    return {
+      status: "ok",
+      files: fs
+        .readdirSync(outputDir)
+        .filter((name) => /^pdf-page-\d+\.png$/.test(name))
+        .sort(),
+    };
+  } catch (error) {
+    if (error && error.code === "ENOENT") {
+      return { status: "missing_tool", files: [] };
+    }
+    throw new Error(`pdftoppm failed while rendering PDF previews: ${error.message}`);
   }
 }
 
@@ -73,7 +78,11 @@ async function runWebChecks(browser, baseUrl) {
         .map((a) => decodeURIComponent(a.getAttribute("href").slice(1)))
         .filter((id) => !document.getElementById(id));
 
-      const headings = Array.from(document.querySelectorAll(".markdown-body h1, .markdown-body h2, .markdown-body h3, .markdown-body h4"));
+      const headings = Array.from(
+        document.querySelectorAll(
+          ".markdown-body h1, .markdown-body h2, .markdown-body h3, .markdown-body h4",
+        ),
+      );
       const headingsWithLeadingEmoji = headings
         .map((h) => h.textContent.trim())
         .filter((text) => /^[\p{Extended_Pictographic}\p{Emoji_Presentation}]/u.test(text));
@@ -81,6 +90,11 @@ async function runWebChecks(browser, baseUrl) {
       const loadedFonts = Array.from(document.fonts)
         .filter((f) => f.status === "loaded")
         .map((f) => f.family);
+
+      const tableWraps = Array.from(document.querySelectorAll(".table-wrap"));
+      const tablesOutsideViewport = tableWraps.filter(
+        (el) => el.getBoundingClientRect().right > html.clientWidth + 1,
+      ).length;
 
       return {
         lang: html.lang,
@@ -91,6 +105,7 @@ async function runWebChecks(browser, baseUrl) {
         clientWidth: html.clientWidth,
         sidebarVisible: sidebar ? getComputedStyle(sidebar).display !== "none" : false,
         mobileTocVisible: mobileToc ? getComputedStyle(mobileToc).display !== "none" : false,
+        tablesOutsideViewport,
         brokenAnchors,
         headingsWithLeadingEmoji,
         loadedFonts: [...new Set(loadedFonts)],
@@ -112,21 +127,53 @@ async function runWebChecks(browser, baseUrl) {
       metrics.scrollWidth <= metrics.clientWidth,
       `[${vp.name}] Horizontal overflow detected: scrollWidth=${metrics.scrollWidth} > clientWidth=${metrics.clientWidth}`,
     );
-    assert.equal(metrics.sidebarVisible, vp.expectSidebar, `[${vp.name}] Unexpected sidebar visibility`);
-    assert.equal(metrics.mobileTocVisible, !vp.expectSidebar, `[${vp.name}] Unexpected mobile TOC visibility`);
+    assert.equal(
+      metrics.tablesOutsideViewport,
+      0,
+      `[${vp.name}] Table wrapper overflows viewport width`,
+    );
+    assert.equal(
+      metrics.sidebarVisible,
+      vp.expectSidebar,
+      `[${vp.name}] Unexpected sidebar visibility`,
+    );
+    assert.equal(
+      metrics.mobileTocVisible,
+      !vp.expectSidebar,
+      `[${vp.name}] Unexpected mobile TOC visibility`,
+    );
     assert.deepEqual(metrics.brokenAnchors, [], `[${vp.name}] Broken internal anchors`);
-    assert.deepEqual(metrics.headingsWithLeadingEmoji, [], `[${vp.name}] Headings still contain leading emoji`);
+    assert.deepEqual(
+      metrics.headingsWithLeadingEmoji,
+      [],
+      `[${vp.name}] Headings still contain leading emoji`,
+    );
     assert.ok(
       metrics.loadedFonts.some((f) => f.includes("Noto Sans JP")),
       `[${vp.name}] Expected Noto Sans JP webfont to be loaded, got: ${metrics.loadedFonts.join(", ")}`,
     );
     assert.equal(metrics.hasRawBold, false, `[${vp.name}] Raw ** leaked into rendered text`);
     assert.equal(metrics.hasRawToc, false, `[${vp.name}] Raw {:toc} leaked into rendered text`);
-    assert.equal(metrics.hasFrontmatter, false, `[${vp.name}] Raw frontmatter leaked into rendered text`);
-    assert.ok(metrics.hasSummary && metrics.hasStrengths && metrics.hasActivities, `[${vp.name}] Missing core sections`);
+    assert.equal(
+      metrics.hasFrontmatter,
+      false,
+      `[${vp.name}] Raw frontmatter leaked into rendered text`,
+    );
+    assert.ok(
+      metrics.hasSummary && metrics.hasStrengths && metrics.hasActivities,
+      `[${vp.name}] Missing core sections`,
+    );
     assert.equal(metrics.pdfHref, "./resume.pdf", `[${vp.name}] Missing ./resume.pdf download link`);
 
-    // Verify PDF endpoint is reachable at /resume/resume.pdf
+    // Verify interactive mobile TOC opens and exposes clickable links.
+    if (vp.name === "mobile") {
+      await page.click(".mobile-toc summary");
+      const mobileTocOpen = await page.$eval(".mobile-toc", (el) => el.open);
+      assert.equal(mobileTocOpen, true, "[mobile] Clicking summary must expand mobile TOC");
+      await page.click(".mobile-toc summary");
+    }
+
+    // Verify PDF endpoint is reachable at /resume/resume.pdf.
     const pdfRes = await fetch(new URL("resume.pdf", baseUrl));
     assert.equal(pdfRes.status, 200, `[${vp.name}] /resume/resume.pdf must return HTTP 200`);
     assert.ok(
@@ -136,21 +183,30 @@ async function runWebChecks(browser, baseUrl) {
 
     if (vp.name === "desktop") {
       await page.screenshot({ path: path.join(ARTIFACTS_DIR, "web-desktop-top.png") });
-      await page.screenshot({ path: path.join(ARTIFACTS_DIR, "web-desktop-full.png"), fullPage: true });
+      await page.screenshot({
+        path: path.join(ARTIFACTS_DIR, "web-desktop-full.png"),
+        fullPage: true,
+      });
     } else {
       await page.screenshot({ path: path.join(ARTIFACTS_DIR, "web-mobile-top.png") });
     }
 
     await page.close();
-    console.log(`✓ Web E2E passed [${vp.name} ${vp.width}x${vp.height}] (fonts: ${metrics.loadedFonts.join(", ")})`);
+    console.log(
+      `✓ Web E2E passed [${vp.name} ${vp.width}x${vp.height}] (fonts: ${metrics.loadedFonts.join(", ")})`,
+    );
   }
 }
 
 async function runPdfChecks() {
-  assert.ok(fs.existsSync(SITE_PDF), `_site/resume.pdf must exist`);
+  assert.ok(fs.existsSync(SITE_PDF), "_site/resume.pdf must exist");
   const buffer = fs.readFileSync(SITE_PDF);
   assert.ok(buffer.length > 20 * 1024, `PDF seems too small (${buffer.length} bytes)`);
-  assert.equal(buffer.subarray(0, 5).toString("ascii"), "%PDF-", "PDF header must start with %PDF-");
+  assert.equal(
+    buffer.subarray(0, 5).toString("ascii"),
+    "%PDF-",
+    "PDF header must start with %PDF-",
+  );
 
   const parser = new PDFParse({ data: buffer });
   let parsed;
@@ -164,6 +220,19 @@ async function runPdfChecks() {
     parsed.total >= 5 && parsed.total <= 14,
     `PDF page count (${parsed.total}) outside expected range [5..14]`,
   );
+
+  // Guard against blank or almost-empty spillover pages (excluding running header/footer text).
+  for (let idx = 0; idx < parsed.pages.length; idx += 1) {
+    const cleaned = (parsed.pages[idx]?.text || "")
+      .replace(/Kazuhiro Hashimoto — Curriculum Vitae/g, "")
+      .replace(/https:\/\/under-the-bridge-hq\.github\.io\/resume\//g, "")
+      .replace(/\d+\s*\/\s*\d+/g, "")
+      .replace(/\s+/g, "");
+    assert.ok(
+      cleaned.length >= 120,
+      `PDF page ${idx + 1}/${parsed.total} looks nearly empty (${cleaned.length} body chars) — adjust print spacing to avoid lonely spillover pages`,
+    );
+  }
 
   const fullText = parsed.text;
   assert.equal(/\{:toc\}/.test(fullText), false, "Raw {:toc} leaked into PDF text");
@@ -180,25 +249,33 @@ async function runPdfChecks() {
   assert.ok(/主な活動[・‧]実績/.test(fullText), "PDF must include 主な活動・実績");
 
   fs.copyFileSync(SITE_PDF, path.join(ARTIFACTS_DIR, "resume.pdf"));
-  const renderedPages = renderPdfPreviewsIfAvailable(SITE_PDF, ARTIFACTS_DIR);
+  const preview = renderPdfPreviewsIfAvailable(SITE_PDF, ARTIFACTS_DIR);
+  const previewNote =
+    preview.status === "ok"
+      ? `${preview.files.length} PNG previews`
+      : "pdftoppm not installed (skipped PNG preview)";
 
   console.log(
-    `✓ PDF E2E passed (${parsed.total} pages, ${(buffer.length / 1024).toFixed(1)} KB, ${renderedPages.length} PNG previews)`,
+    `✓ PDF E2E passed (${parsed.total} pages, ${(buffer.length / 1024).toFixed(1)} KB, ${previewNote})`,
   );
 }
 
 prepareArtifactsDir();
 const server = await startStaticServer(SITE_DIR, { basePath: "/resume", port: 0 });
-const browser = await puppeteer.launch({
-  executablePath: resolveChromeExecutable(),
-  args: ["--no-sandbox", "--disable-setuid-sandbox"],
-});
+let browser;
 
 try {
+  browser = await puppeteer.launch({
+    executablePath: resolveChromeExecutable(),
+    args: ["--no-sandbox", "--disable-setuid-sandbox"],
+  });
   await runWebChecks(browser, server.url);
   await runPdfChecks();
   console.log(`All E2E checks passed. Artifacts saved in ${ARTIFACTS_DIR}`);
 } finally {
-  await browser.close();
-  await server.close();
+  try {
+    if (browser) await browser.close();
+  } finally {
+    await server.close();
+  }
 }

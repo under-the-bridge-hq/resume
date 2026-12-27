@@ -573,15 +573,15 @@ body {
    ========================================================= */
 @page {
   size: A4 portrait;
-  margin: 14mm 14mm 16mm 14mm;
+  margin: 13mm 14mm 15mm 14mm;
 }
 
 @media print {
   html,
   body {
     background: #ffffff !important;
-    font-size: 9.3pt;
-    line-height: 1.58;
+    font-size: 9.2pt;
+    line-height: 1.54;
     color: var(--ink);
   }
 
@@ -695,7 +695,7 @@ body {
   }
 
   .markdown-body li {
-    margin-bottom: 1mm;
+    margin-bottom: 0.75mm;
   }
 
   .markdown-body a {

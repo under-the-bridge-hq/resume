@@ -112,12 +112,6 @@ function enhanceRenderedHtml(rawHtml) {
     '<p class="inline-social-links">$1</p>',
   );
 
-  // Wrap representative case study H4 blocks (from <h4...> up to next heading or <hr>) into semantic cards.
-  html = html.replace(
-    /(<h4\b[^>]*>[\s\S]*?)(?=<h[1-4]\b|<hr\b|$)/g,
-    (block) => `<article class="case-card">\n${block.trim()}\n</article>\n`,
-  );
-
   // Style case metadata line right under h4 (`<p><em>(...)</em></p>`) cleanly.
   html = html.replace(
     /(<h4\b[^>]*>[\s\S]*?<\/h4>\s*)<p><em>\(([^<]+)\)<\/em><\/p>/g,
@@ -147,14 +141,14 @@ function renderTocHtml(tocItems) {
   return groups
     .map((group) => {
       const parentLink = group.id
-        ? `<a class="toc-h1" href="#${escapeHtml(group.id)}">${escapeHtml(group.text)}</a>`
+        ? `<a class="toc-h1" href="#${escapeHtml(encodeURIComponent(group.id))}">${escapeHtml(group.text)}</a>`
         : "";
       const childrenList =
         group.children.length > 0
           ? `<ul>${group.children
               .map(
                 (child) =>
-                  `<li><a class="toc-h2" href="#${escapeHtml(child.id)}">${escapeHtml(child.text)}</a></li>`,
+                  `<li><a class="toc-h2" href="#${escapeHtml(encodeURIComponent(child.id))}">${escapeHtml(child.text)}</a></li>`,
               )
               .join("")}</ul>`
           : "";
@@ -216,7 +210,6 @@ export function buildWeb() {
     typographer: false,
   });
 
-  const usedIds = new Map();
   const headingIds = new Set();
   const tocItems = [];
 
@@ -246,9 +239,12 @@ export function buildWeb() {
         );
 
         const baseSlug = slugifyHeading(plainText);
-        const count = usedIds.get(baseSlug) || 0;
-        usedIds.set(baseSlug, count + 1);
-        const id = count === 0 ? baseSlug : `${baseSlug}-${count}`;
+        let id = baseSlug;
+        let suffix = 1;
+        while (headingIds.has(id)) {
+          id = `${baseSlug}-${suffix}`;
+          suffix += 1;
+        }
 
         tokens[i].attrSet("id", id);
         headingIds.add(id);
@@ -258,6 +254,46 @@ export function buildWeb() {
         }
       }
     }
+  });
+
+  // Wrap top-level H4 case-study sections into <article class="case-card"> at the token level
+  // so opening/closing tags never cross parent container boundaries.
+  md.core.ruler.push("resume_case_cards", (state) => {
+    const Token = state.Token;
+    const output = [];
+    let inCaseCard = false;
+
+    const closeCard = () => {
+      if (!inCaseCard) return;
+      const closeToken = new Token("case_card_close", "article", -1);
+      output.push(closeToken);
+      inCaseCard = false;
+    };
+
+    for (const token of state.tokens) {
+      const isTopLevelHeading = token.level === 0 && token.type === "heading_open";
+      const isTopLevelHr = token.level === 0 && token.type === "hr";
+
+      if (isTopLevelHeading) {
+        const headingLevel = Number(token.tag.slice(1));
+        if (headingLevel <= 4) {
+          closeCard();
+        }
+        if (headingLevel === 4) {
+          const openToken = new Token("case_card_open", "article", 1);
+          openToken.attrSet("class", "case-card");
+          output.push(openToken);
+          inCaseCard = true;
+        }
+      } else if (isTopLevelHr) {
+        closeCard();
+      }
+
+      output.push(token);
+    }
+
+    closeCard();
+    state.tokens = output;
   });
 
   const defaultLinkOpen =

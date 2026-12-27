@@ -29,6 +29,8 @@ export async function buildPdf() {
     await page.goto(server.url, { waitUntil: "networkidle0" });
     await page.evaluate(() => document.fonts.ready);
 
+    // Use ASCII in Puppeteer headerTemplate/footerTemplate because Chromium renders
+    // header/footer in an isolated document without page Web Fonts (avoids tofu on CI Linux).
     await page.pdf({
       path: SITE_PDF,
       format: "A4",
@@ -36,12 +38,12 @@ export async function buildPdf() {
       printBackground: true,
       displayHeaderFooter: true,
       headerTemplate: `
-        <div style="width:100%;font-size:7.5px;color:#505e61;font-family:-apple-system,BlinkMacSystemFont,'Hiragino Sans','Noto Sans JP',sans-serif;padding:0 14mm;display:flex;justify-content:space-between;align-items:center;">
-          <span>Kazuhiro Hashimoto — 職務経歴書</span>
+        <div style="width:100%;font-size:7.5px;color:#505e61;font-family:-apple-system,BlinkMacSystemFont,sans-serif;padding:0 14mm;display:flex;justify-content:space-between;align-items:center;">
+          <span>Kazuhiro Hashimoto — Curriculum Vitae</span>
           <span>https://under-the-bridge-hq.github.io/resume/</span>
         </div>`,
       footerTemplate: `
-        <div style="width:100%;font-size:8px;color:#505e61;font-family:-apple-system,BlinkMacSystemFont,'Hiragino Sans','Noto Sans JP',sans-serif;padding:0 14mm;display:flex;justify-content:flex-end;align-items:center;">
+        <div style="width:100%;font-size:8px;color:#505e61;font-family:-apple-system,BlinkMacSystemFont,sans-serif;padding:0 14mm;display:flex;justify-content:flex-end;align-items:center;">
           <span><span class="pageNumber"></span> / <span class="totalPages"></span></span>
         </div>`,
     });
@@ -50,8 +52,11 @@ export async function buildPdf() {
     const sizeKb = (fs.statSync(SITE_PDF).size / 1024).toFixed(1);
     return { sitePdf: SITE_PDF, docsPdf: DOCS_PDF, sizeKb };
   } finally {
-    if (browser) await browser.close();
-    await server.close();
+    try {
+      if (browser) await browser.close();
+    } finally {
+      await server.close();
+    }
   }
 }
 
