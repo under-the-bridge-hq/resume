@@ -223,6 +223,7 @@ body {
 /* Sidebar TOC */
 .sidebar {
   position: relative;
+  align-self: stretch;
 }
 
 .sidebar-sticky {
@@ -741,13 +742,6 @@ body {
     margin-top: 0;
   }
 
-  /* Keep Page 1 as a self-contained Executive Summary cover page. */
-  .markdown-body > h1:nth-of-type(2) {
-    break-before: page;
-    page-break-before: always;
-    margin-top: 0;
-  }
-
   .markdown-body h2 {
     margin: 4.5mm 0 2mm;
     padding-bottom: 0.8mm;
@@ -790,6 +784,39 @@ body {
     text-decoration-color: rgba(119, 54, 74, 0.5);
     text-decoration-thickness: 0.6pt;
     text-underline-offset: 0.18em;
+  }
+
+  .services-intro,
+  .markdown-body .support-results-heading,
+  .career-company:not(.is-past) + .career-company.is-past {
+    break-before: page;
+  }
+
+  .services-intro > h1,
+  .markdown-body .support-results-heading,
+  .career-company:not(.is-past) + .career-company.is-past > h3 {
+    margin-top: 0;
+  }
+
+  .services-intro {
+    line-height: 1.48;
+  }
+
+  .markdown-body .services-intro p {
+    margin-bottom: 1.55mm;
+  }
+
+  .markdown-body .services-intro ul {
+    margin-bottom: 1.7mm;
+  }
+
+  .markdown-body .services-intro li {
+    margin-bottom: 0.35mm;
+  }
+
+  .service-domain,
+  .career-company.is-past {
+    break-inside: avoid;
   }
 
   .case-card {

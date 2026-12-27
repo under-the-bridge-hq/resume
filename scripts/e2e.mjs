@@ -5,14 +5,21 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { PDFParse } from "pdf-parse";
 import puppeteer from "puppeteer";
+import { getBuildMeta } from "./build-web.mjs";
 import { resolveChromeExecutable, startStaticServer } from "./chrome.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = path.resolve(__dirname, "..");
 const DOCS_MD = path.join(ROOT_DIR, "docs", "README.md");
 const SITE_DIR = path.join(ROOT_DIR, "_site");
+const SITE_META_JSON = path.join(SITE_DIR, "build-meta.json");
 const SITE_PDF = path.join(SITE_DIR, "resume.pdf");
 const ARTIFACTS_DIR = path.join(ROOT_DIR, "test-artifacts");
+
+function readSiteBuildMeta() {
+  assert.ok(fs.existsSync(SITE_META_JSON), "_site/build-meta.json must exist");
+  return JSON.parse(fs.readFileSync(SITE_META_JSON, "utf8"));
+}
 
 function readExpectedStructure() {
   const md = fs.readFileSync(DOCS_MD, "utf8");
@@ -191,7 +198,8 @@ async function runWebChecks(browser, baseUrl) {
         hasSummary: bodyText.includes("職務経歴書 要約"),
         hasStrengths: bodyText.includes("3つの軸"),
         hasActivities: bodyText.includes("主な活動・実績"),
-        pdfHref: document.querySelector('a[href$="resume.pdf"]')?.getAttribute("href") || "",
+        pdfHref: document.querySelector(".masthead-actions a.btn-primary")?.getAttribute("href") || "",
+        pdfDownload: document.querySelector(".masthead-actions a.btn-primary")?.getAttribute("download") || "",
       };
     });
 
@@ -270,7 +278,61 @@ async function runWebChecks(browser, baseUrl) {
       metrics.hasSummary && metrics.hasStrengths && metrics.hasActivities,
       `[${vp.name}] Missing core sections`,
     );
-    assert.equal(metrics.pdfHref, "./resume.pdf", `[${vp.name}] Missing ./resume.pdf download link`);
+    const buildMeta = readSiteBuildMeta();
+    assert.equal(
+      metrics.pdfHref,
+      `./${buildMeta.pdfFilename}`,
+      `[${vp.name}] Missing versioned PDF href ./${buildMeta.pdfFilename}`,
+    );
+    assert.equal(
+      metrics.pdfDownload,
+      buildMeta.pdfFilename,
+      `[${vp.name}] Missing versioned PDF download attribute ${buildMeta.pdfFilename}`,
+    );
+
+    // Verify desktop sidebar TOC stays pinned during scroll and highlights the exact target heading.
+    if (vp.name === "desktop") {
+      const scrollCheck = await page.evaluate(async () => {
+        const target = document.getElementById("ご支援の条件");
+        const targetTop = target ? target.getBoundingClientRect().top + window.scrollY - 20 : 2200;
+        window.scrollTo({ top: targetTop, behavior: "instant" });
+        await new Promise((resolve) =>
+          window.requestAnimationFrame(() => window.requestAnimationFrame(resolve)),
+        );
+        const stickyEl = document.querySelector(".sidebar-sticky");
+        const stickyRect = stickyEl.getBoundingClientRect();
+        const activeLink = document.querySelector(".sidebar .toc-nav a.is-active");
+        const activeHref = activeLink ? decodeURIComponent(activeLink.getAttribute("href")) : "";
+        const activeRect = activeLink ? activeLink.getBoundingClientRect() : null;
+        window.scrollTo({ top: 0, behavior: "instant" });
+        await new Promise((resolve) =>
+          window.requestAnimationFrame(() => window.requestAnimationFrame(resolve)),
+        );
+        return {
+          activeHref,
+          stickyTop: stickyRect.top,
+          stickyBottom: stickyRect.bottom,
+          activeVisibleInSidebar:
+            Boolean(activeRect) &&
+            activeRect.top >= stickyRect.top &&
+            activeRect.bottom <= stickyRect.bottom,
+        };
+      });
+      assert.ok(
+        scrollCheck.stickyTop >= 0 && scrollCheck.stickyTop <= 48 && scrollCheck.stickyBottom > 100,
+        `[desktop] Sidebar TOC failed to stick while scrolled (top=${scrollCheck.stickyTop}, bottom=${scrollCheck.stickyBottom})`,
+      );
+      assert.equal(
+        scrollCheck.activeHref,
+        "#ご支援の条件",
+        `[desktop] Active TOC link should match scrolled heading #ご支援の条件, got "${scrollCheck.activeHref}"`,
+      );
+      assert.equal(
+        scrollCheck.activeVisibleInSidebar,
+        true,
+        "[desktop] Active TOC link must remain visible inside sticky sidebar",
+      );
+    }
 
     // Verify interactive mobile TOC opens and exposes clickable links.
     if (vp.name === "mobile") {
@@ -280,13 +342,15 @@ async function runWebChecks(browser, baseUrl) {
       await page.click(".mobile-toc summary");
     }
 
-    // Verify PDF endpoint is reachable at /resume/resume.pdf.
-    const pdfRes = await fetch(new URL("resume.pdf", baseUrl));
-    assert.equal(pdfRes.status, 200, `[${vp.name}] /resume/resume.pdf must return HTTP 200`);
-    assert.ok(
-      (pdfRes.headers.get("content-type") || "").includes("application/pdf"),
-      `[${vp.name}] /resume/resume.pdf must serve application/pdf`,
-    );
+    // Verify both versioned PDF and stable /resume/resume.pdf alias are reachable.
+    for (const pdfName of [buildMeta.pdfFilename, "resume.pdf"]) {
+      const pdfRes = await fetch(new URL(pdfName, baseUrl));
+      assert.equal(pdfRes.status, 200, `[${vp.name}] /resume/${pdfName} must return HTTP 200`);
+      assert.ok(
+        (pdfRes.headers.get("content-type") || "").includes("application/pdf"),
+        `[${vp.name}] /resume/${pdfName} must serve application/pdf`,
+      );
+    }
 
     if (vp.name === "desktop") {
       await page.screenshot({ path: path.join(ARTIFACTS_DIR, "web-desktop-top.png") });
@@ -305,9 +369,173 @@ async function runWebChecks(browser, baseUrl) {
   }
 }
 
-async function runPdfChecks() {
+async function inspectPrintLayout(browser, baseUrl) {
+  const page = await browser.newPage();
+  try {
+    await page.setViewport({ width: 688, height: 1017 });
+    await page.emulateMediaType("print");
+    await page.goto(baseUrl, { waitUntil: "networkidle0" });
+    await page.evaluate(() => document.fonts.ready);
+    const layout = await page.evaluate(() => {
+      const body = document.querySelector(".markdown-body");
+      const headingSelector = "h1, h2, h3, h4";
+      const contentSelector = `${headingSelector}, p, li`;
+      const blocks = (root, selector) =>
+        [...root.querySelectorAll(selector)].map((element) => element.innerText.trim()).filter(Boolean);
+      const groups = (selector, items = contentSelector) =>
+        [...body.querySelectorAll(selector)].map((group) => blocks(group, items));
+
+      const recentHeading = [...body.querySelectorAll(":scope > h2")]
+        .find((heading) => heading.innerText === "直近の主な活動");
+      const recentActivities = [];
+      for (let node = recentHeading?.nextElementSibling; node && node.matches("p, ul"); node = node.nextElementSibling) {
+        if (node.matches("p")) recentActivities.push(node.innerText);
+        else recentActivities.push(...blocks(node, "li"));
+      }
+
+      const skillHeading = [...body.querySelectorAll(":scope > h1")]
+        .find((heading) => heading.innerText === "スキル・技術スタック");
+      const skills = [];
+      for (let node = skillHeading; node; node = node.nextElementSibling) {
+        if (node !== skillHeading && node.matches("h1")) break;
+        if (node.matches(contentSelector)) skills.push(node.innerText);
+        else skills.push(...blocks(node, contentSelector));
+      }
+
+      const { clientWidth, scrollWidth } = document.documentElement;
+      return {
+        clientWidth,
+        scrollWidth,
+        headings: blocks(body, headingSelector),
+        recentActivities,
+        serviceDomains: groups(".service-domain"),
+        skills,
+        timelineEntries: groups(".timeline-entry", ".timeline-period, .timeline-company, .timeline-role, .table-list li"),
+        currentCompanies: groups(".career-company:not(.is-past)"),
+        pastCompanies: groups(".career-company.is-past"),
+      };
+    });
+    assert.ok(
+      layout.scrollWidth <= layout.clientWidth,
+      `[print] Horizontal overflow: ${layout.scrollWidth} > ${layout.clientWidth}`,
+    );
+    return layout;
+  } finally {
+    await page.close();
+  }
+}
+
+function normalizePdfText(text) {
+  return text.normalize("NFKC").replace(/[\s\u200B\u00AD]/gu, "").replaceAll("‧", "・");
+}
+
+function checkPdfPagination(parsed, info, layout) {
+  const buildMeta = readSiteBuildMeta();
+  assert.ok(
+    parsed.total >= 8 && parsed.total <= 12,
+    `PDF page count (${parsed.total}) outside expected range [8..12]`,
+  );
+  assert.equal(info.pages.length, parsed.total, "Missing page dimensions");
+  assert.ok(
+    parsed.pages[0].text.includes(buildMeta.version) &&
+      parsed.pages[0].text.includes(buildMeta.generatedDate),
+    `PDF page 1 header must include version (${buildMeta.version}) and date (${buildMeta.generatedDate})`,
+  );
+  const headings = layout.headings.map(normalizePdfText);
+  const pages = parsed.pages.map(({ text }, index) => {
+    const pageNumber = index + 1;
+    const rawLines = text
+      .replace(
+        /^Kazuhiro Hashimoto — Curriculum Vitae(?:\s*\([^)]+\))?(?:[^\S\n]+https:\/\/under-the-bridge-hq\.github\.io\/resume\/)?[^\S\n]*$/gm,
+        "",
+      )
+      .replace(/^https:\/\/under-the-bridge-hq\.github\.io\/resume\/[^\S\n]*$/gm, "")
+      .replace(new RegExp(`^\\s*${pageNumber}\\s*/\\s*${parsed.total}\\s*$`, "gm"), "")
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter(Boolean);
+    const body = normalizePdfText(rawLines.join("\n"));
+    assert.ok(body.length >= 180, `PDF page ${pageNumber} has only ${body.length} body characters`);
+    const lastLineNormalized = normalizePdfText(rawLines.at(-1) || "");
+    const hangingHeading = headings.find((heading) => lastLineNormalized === heading);
+    assert.equal(hangingHeading, undefined, `PDF page ${pageNumber} ends with an orphaned heading: ${hangingHeading}`);
+    return body;
+  });
+
+  for (const { pageNumber, width, height } of info.pages) {
+    assert.ok(
+      Math.abs(width - 595) <= 3 && Math.abs(height - 842) <= 3,
+      `PDF page ${pageNumber} is not A4 portrait: ${width} × ${height} pt`,
+    );
+  }
+  assert.ok(
+    info.pages.some(({ links }) => links.some(({ url }) => /^https?:\/\//i.test(url))),
+    "PDF must contain a clickable external link",
+  );
+
+  const findPageStartingWith = (heading) =>
+    pages.findIndex((body) => body.startsWith(normalizePdfText(heading))) + 1;
+  const includesBlocks = (page, blocks) => {
+    for (const block of blocks) {
+      assert.ok(
+        pages[page - 1].includes(normalizePdfText(block)),
+        `PDF page ${page} is missing or splits: ${block.slice(0, 65)}`,
+      );
+    }
+  };
+
+  // Fixed cover & service-intro invariants (Pages 1-3).
+  assert.ok(layout.recentActivities.length > 0, "Missing recent activity content in print layout");
+  includesBlocks(1, ["職務経歴書 要約", "3つの軸", "直近の主な活動", ...layout.recentActivities]);
+  assert.match(pages[0], /橋本|KazuhiroHashimoto/, "PDF page 1 must include author name");
+  assert.ok(!pages[0].includes("副業支援のご案内"), "Client services must start after the cover");
+  assert.equal(findPageStartingWith("副業支援のご案内"), 2, "PDF page 2 must begin with 副業支援のご案内");
+  assert.equal(layout.serviceDomains.length, 3, "Expected three service domains");
+  includesBlocks(2, ["ご支援可能な領域", ...layout.serviceDomains.flat()]);
+  assert.equal(findPageStartingWith("主な副業支援実績"), 3, "PDF page 3 must begin with 主な副業支援実績");
+  assert.ok(!pages[1].includes("主な副業支援実績"), "Support results must start after the service domains");
+
+  // Dynamic single-page section invariants (resilient if earlier case studies expand by a page).
+  const skillsPage = findPageStartingWith("スキル・技術スタック");
+  assert.ok(skillsPage > 3, "スキル・技術スタック must start cleanly at the top of a page");
+  assert.ok(layout.skills.length > 1, "Missing skill content in print layout");
+  includesBlocks(skillsPage, layout.skills);
+
+  const careerOverviewPage = findPageStartingWith("職歴");
+  assert.ok(careerOverviewPage > skillsPage, "職歴 must start cleanly on a page after スキル・技術スタック");
+  assert.equal(layout.timelineEntries.length, readExpectedStructure().careerRows, "Timeline entry count must match README");
+  includesBlocks(careerOverviewPage, ["概要", ...layout.timelineEntries.flat()]);
+
+  const careerDetailPage = findPageStartingWith("詳細");
+  assert.ok(careerDetailPage > careerOverviewPage, "詳細 must start cleanly on a page after 職歴概要");
+  assert.equal(layout.currentCompanies.length, 2, "Expected two current employers");
+  includesBlocks(careerDetailPage, layout.currentCompanies.flat());
+
+  const pastStartPage = findPageStartingWith("株式会社スクウェア・エニックス");
+  assert.ok(pastStartPage > careerDetailPage, "Past employers must start cleanly on a new page after current employers");
+  assert.equal(layout.pastCompanies.length, 4, "Expected four past employers");
+  for (const companyBlocks of layout.pastCompanies) {
+    const companyPage =
+      pages.findIndex(
+        (body, idx) => idx + 1 >= pastStartPage && body.includes(normalizePdfText(companyBlocks[0])),
+      ) + 1;
+    assert.ok(companyPage >= pastStartPage, `Past employer missing: ${companyBlocks[0]}`);
+    includesBlocks(companyPage, companyBlocks);
+  }
+}
+
+async function runPdfChecks(layout) {
+  const buildMeta = readSiteBuildMeta();
+  const versionedPdfPath = path.join(SITE_DIR, buildMeta.pdfFilename);
+  assert.ok(fs.existsSync(versionedPdfPath), `_site/${buildMeta.pdfFilename} must exist`);
   assert.ok(fs.existsSync(SITE_PDF), "_site/resume.pdf must exist");
-  const buffer = fs.readFileSync(SITE_PDF);
+  const buffer = fs.readFileSync(versionedPdfPath);
+  const aliasBuffer = fs.readFileSync(SITE_PDF);
+  assert.equal(
+    Buffer.compare(buffer, aliasBuffer),
+    0,
+    `_site/${buildMeta.pdfFilename} and _site/resume.pdf must be byte-for-byte identical`,
+  );
   assert.ok(buffer.length > 20 * 1024, `PDF seems too small (${buffer.length} bytes)`);
   assert.equal(
     buffer.subarray(0, 5).toString("ascii"),
@@ -317,49 +545,21 @@ async function runPdfChecks() {
 
   const parser = new PDFParse({ data: buffer });
   let parsed;
+  let info;
   try {
     parsed = await parser.getText();
+    info = await parser.getInfo({ parsePageInfo: true });
   } finally {
     await parser.destroy();
   }
 
-  assert.ok(
-    parsed.total >= 5 && parsed.total <= 14,
-    `PDF page count (${parsed.total}) outside expected range [5..14]`,
-  );
-
-  // Guard against blank or almost-empty spillover pages (excluding running header/footer text).
-  for (let idx = 0; idx < parsed.pages.length; idx += 1) {
-    const cleaned = (parsed.pages[idx]?.text || "")
-      .replace(/Kazuhiro Hashimoto — Curriculum Vitae/g, "")
-      .replace(/https:\/\/under-the-bridge-hq\.github\.io\/resume\//g, "")
-      .replace(/\d+\s*\/\s*\d+/g, "")
-      .replace(/\s+/g, "");
-    assert.ok(
-      cleaned.length >= 120,
-      `PDF page ${idx + 1}/${parsed.total} looks nearly empty (${cleaned.length} body chars) — adjust print spacing to avoid lonely spillover pages`,
-    );
-  }
+  checkPdfPagination(parsed, info, layout);
 
   const fullText = parsed.text;
   assert.equal(/\{:toc\}/.test(fullText), false, "Raw {:toc} leaked into PDF text");
   assert.equal(/\*\*/.test(fullText), false, "Raw ** leaked into PDF text");
   assert.equal(/layout:\s*default/.test(fullText), false, "Raw frontmatter leaked into PDF text");
 
-  const page1Text = parsed.pages[0]?.text || "";
-  assert.ok(
-    page1Text.includes("橋本") || page1Text.includes("Kazuhiro Hashimoto"),
-    "PDF page 1 must include author name",
-  );
-  assert.ok(page1Text.includes("職務経歴書 要約"), "PDF page 1 must include 職務経歴書 要約");
-  assert.ok(page1Text.includes("3つの軸"), "PDF page 1 must include 3つの軸（強み）");
-  assert.ok(page1Text.includes("直近の主な活動"), "PDF page 1 must include recent activities");
-  assert.ok(!page1Text.includes("副業支援のご案内"), "Client services must start after the cover");
-  const page2Text = (parsed.pages[1]?.text || "")
-    .replace(/Kazuhiro Hashimoto — Curriculum Vitae/g, "")
-    .replace(/https:\/\/under-the-bridge-hq\.github\.io\/resume\//g, "")
-    .trimStart();
-  assert.ok(page2Text.startsWith("副業支援のご案内"), "PDF page 2 must open with client services");
   assert.ok(/主な活動[・‧]実績/.test(fullText), "PDF must include 主な活動・実績");
 
   fs.copyFileSync(SITE_PDF, path.join(ARTIFACTS_DIR, "resume.pdf"));
@@ -384,7 +584,8 @@ try {
     args: ["--no-sandbox", "--disable-setuid-sandbox"],
   });
   await runWebChecks(browser, server.url);
-  await runPdfChecks();
+  const printLayout = await inspectPrintLayout(browser, server.url);
+  await runPdfChecks(printLayout);
   console.log(`All E2E checks passed. Artifacts saved in ${ARTIFACTS_DIR}`);
 } finally {
   try {
