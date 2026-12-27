@@ -1,4 +1,4 @@
-name: Deploy Jekyll to GitHub Pages
+name: Deploy Resume to GitHub Pages
 
 on:
   push:
@@ -18,15 +18,20 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: actions/configure-pages@v6
-      - uses: ruby/setup-ruby@v1
+      - uses: actions/setup-node@v7
         with:
-          ruby-version: "3.3"
-          bundler-cache: true
-          working-directory: docs
-      - name: Build with Jekyll
-        run: bundle exec jekyll build --baseurl "/resume" --destination ../_site
-        working-directory: docs
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - uses: browser-actions/setup-chrome@v2
+        id: setup-chrome
+      - name: Build Web and PDF
+        env:
+          PUPPETEER_EXECUTABLE_PATH: ${{ steps.setup-chrome.outputs.chrome-path }}
+        run: npm run build
       - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
 
   deploy:
     permissions:

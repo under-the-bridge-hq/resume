@@ -2,7 +2,7 @@
 
 [![markdown lint](https://github.com/under-the-bridge-hq/resume/actions/workflows/lint.yaml/badge.svg)](https://github.com/under-the-bridge-hq/resume/actions/workflows/lint.yaml)
 [![PDF](https://github.com/under-the-bridge-hq/resume/actions/workflows/release.yaml/badge.svg)](https://github.com/under-the-bridge-hq/resume/actions/workflows/release.yaml)
-[![pages-build-deploymen](https://github.com/under-the-bridge-hq/resume/actions/workflows/pages/pages-build-deployment/badge.svg)](https://github.com/under-the-bridge-hq/resume/actions/workflows/pages/pages-build-deployment)
+[![GitHub Pages](https://github.com/under-the-bridge-hq/resume/actions/workflows/pages.yaml/badge.svg)](https://github.com/under-the-bridge-hq/resume/actions/workflows/pages.yaml)
 
 ## ファイル
 
@@ -12,74 +12,36 @@
 
 ## セットアップ
 
-リポジトリのルートで Node.js の依存関係をインストールします。
+Node.js 24 を用意し、リポジトリのルートで実行します。PDF 生成や E2E に使う Chrome は、初回にインストールします。
 
 ```bash
 npm ci
-```
-
-以下の手順で `task` を使う場合は [Task をインストール](https://taskfile.dev/installation/)してください。`task install_tools` でも同じ依存関係をインストールできます。
-
-## ローカルプレビュー
-
-いずれかの方法でサーバーを起動し、<http://localhost:4000/resume/> を開きます。
-
-### Docker
-
-Docker を起動し、リポジトリのルートでイメージをビルドしてからサーバーを起動します。
-
-```bash
-task docker:build
-task serve
-```
-
-### ホストの Ruby
-
-Ruby 3.3 と Bundler を用意し、リポジトリのルートで実行します。
-
-```bash
-(cd docs && bundle install)
-task serve:local
-```
-
-### Dev Container
-
-Visual Studio Code で「Dev Containers: Reopen in Container」を実行します。初期設定で Ruby と Node.js の依存関係が入ります。コンテナのターミナルでサーバーを起動します。
-
-```bash
-cd docs
-bundle exec jekyll serve --livereload --host 0.0.0.0 --baseurl /resume
-```
-
-## 編集したら
-
-`docs/README.md` を編集したら、リポジトリのルートで文章と Markdown をチェックします。
-
-```bash
-npm run lint
-```
-
-引数なしの `task` でも同じチェックを実行できます。変更を作業ブランチにコミットし、プルリクエストを作成します。
-
-## PDF の生成
-
-初回はリポジトリのルートで Puppeteer 用の Chrome をインストールします。
-
-```bash
 npm run setup
 ```
 
-経歴書を更新するたびに HTML をビルドしてから PDF を生成します。Docker のイメージを用意した場合は、リポジトリのルートで次を実行します。
+VS Code の Dev Container では、コンテナの初期設定で `npm ci` が実行されます。インストール済みの Chrome を使う場合は、実行ファイルのパスを `PUPPETEER_EXECUTABLE_PATH` に指定できます。
+
+## ローカルプレビュー
 
 ```bash
-task build
-npm run build:pdf
+npm run dev
 ```
 
-ホストの Ruby を使う場合は `task build:local`、Dev Container ではリポジトリのルートから `(cd docs && bundle exec jekyll build --baseurl /resume)` で HTML をビルドできます。PDF の出力先は `docs/README.pdf` です。
+ブラウザで <http://localhost:4000/resume/> を開きます。
 
-Puppeteer 用の Chrome が起動しない場合は、インストール済みの Chrome の実行ファイルを `PUPPETEER_EXECUTABLE_PATH` に指定できます。macOS の例です。
+## 生成と検証
 
 ```bash
-PUPPETEER_EXECUTABLE_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" npm run build:pdf
+npm run lint
+npm run build
+npm run test:e2e
 ```
+
+`npm run build` で `_site/index.html`、`_site/assets/`、`_site/resume.pdf` が生成されます。HTML とアセットだけを生成する場合は `npm run build:web`、生成済み HTML を PDF に変換する場合は `npm run build:pdf` を実行します。E2E の結果は `test-artifacts/` に保存されます。
+
+## ファイル構成
+
+- `docs/README.md` に経歴書の本文を記述します。
+- `site/styles.css` で Web と PDF のスタイルを指定します。
+- `scripts/build-web.mjs` と `scripts/build-pdf.mjs` で Web と PDF を生成します。
+- `scripts/e2e.mjs` で生成物を検証します。

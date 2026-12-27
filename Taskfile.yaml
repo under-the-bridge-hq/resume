@@ -2,38 +2,22 @@ version: 3
 
 tasks:
   install_tools:
-    desc: "install Node.js dependencies"
     cmds:
       - npm ci
 
-  docker:build:
-    desc: "build Docker image for Jekyll"
-    cmds:
-      - docker build -t resume-jekyll docs/
-
   serve:
-    desc: "start jekyll server for local preview (Docker)"
+    aliases: [dev]
     cmds:
-      - docker run --rm -v {{.ROOT_DIR}}/docs:/app -p 4000:4000 resume-jekyll bundle exec jekyll serve --livereload --host 0.0.0.0 --baseurl /resume
-
-  serve:local:
-    desc: "start jekyll server for local preview (native Ruby)"
-    dir: docs
-    cmds:
-      - bundle exec jekyll serve --livereload --host 0.0.0.0 --baseurl /resume
+      - npm run dev
 
   build:
-    desc: "build jekyll site (Docker)"
     cmds:
-      - docker run --rm -v {{.ROOT_DIR}}/docs:/app resume-jekyll bundle exec jekyll build --baseurl /resume --destination /app/_site
+      - npm run build
 
-  build:local:
-    desc: "build jekyll site (native Ruby)"
-    dir: docs
+  e2e:
     cmds:
-      - bundle exec jekyll build --baseurl /resume
+      - npm run test:e2e
 
   default:
-    desc: "lint the resume"
     cmds:
       - npm run lint

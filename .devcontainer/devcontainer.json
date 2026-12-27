@@ -1,19 +1,16 @@
 {
-  "name": "Jekyll GitHub Pages",
-  "image": "mcr.microsoft.com/devcontainers/ruby:3.3-bookworm",
+  "name": "Resume Preview",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:24-bookworm",
   "features": {
-    "ghcr.io/devcontainers/features/github-cli:1": {},
-    "ghcr.io/devcontainers/features/node:2": {
-      "version": "lts"
-    }
+    "ghcr.io/devcontainers/features/github-cli:1": {}
   },
-  "postCreateCommand": "cd docs && bundle install && cd .. && npm ci",
+  "postCreateCommand": "npm ci",
   "forwardPorts": [
     4000
   ],
   "portsAttributes": {
     "4000": {
-      "label": "Jekyll Server",
+      "label": "Resume Preview Server",
       "onAutoForward": "notify"
     }
   },
