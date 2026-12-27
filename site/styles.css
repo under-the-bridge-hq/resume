@@ -417,25 +417,104 @@ body {
   display: none;
 }
 
-/* Case Study Cards */
+/* Case studies and career details */
 .case-card {
-  margin: 1.15rem 0 1.35rem;
-  padding: 1.15rem 1.3rem 0.95rem;
-  border: 1px solid var(--border-subtle);
+  margin: 1.25rem 0 1.6rem;
+  padding: 0.9rem 0 0.45rem 1rem;
+  border-top: 1px solid var(--border-subtle);
   border-left: 3px solid var(--wine);
-  border-radius: 4px;
-  background: #ffffff;
 }
 
-.case-card > *:last-child {
+.markdown-body :is(.case-meta, .company-meta, .timeline-period, .timeline-company, .timeline-role) {
+  margin: 0 0 0.45rem;
+}
+
+.case-meta,
+.company-meta,
+.timeline-period {
+  color: var(--ink-muted);
+  font-size: 0.84em;
+}
+
+.case-block,
+.timeline-entry {
+  display: grid;
+  column-gap: 1.2rem;
+  row-gap: 0.35rem;
+}
+
+.case-block {
+  grid-template-columns: 6em minmax(0, 1fr);
+  padding-block: 0.5rem;
+}
+
+.case-block + .case-block {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.case-label {
+  margin: 0;
+  color: var(--wine);
+  font-size: 0.86em;
+  font-weight: 700;
+}
+
+.markdown-body .case-body > ul {
+  margin: 0;
+  padding-left: 1.15em;
+}
+
+.markdown-body :is(.case-body, .skill-card) li:last-child {
   margin-bottom: 0;
 }
 
-.case-meta {
-  margin: 0 0 0.75rem !important;
-  font-size: 0.84rem;
-  font-weight: 500;
+.markdown-body .role-heading {
+  margin-top: 1rem;
+}
+
+.markdown-body .career-timeline {
+  list-style: none;
+  padding: 0;
+}
+
+.markdown-body .timeline-entry {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2.4fr);
+  margin: 0;
+  padding-block: 1rem;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.timeline-company {
+  font-weight: 700;
+}
+
+.timeline-company.is-continuation,
+.timeline-role {
   color: var(--ink-muted);
+  font-weight: 500;
+  font-size: 0.9em;
+}
+
+.skill-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem;
+  margin-bottom: 1.1rem;
+}
+
+.skill-card {
+  padding: 0.75rem 0.9rem 0.85rem;
+  border-top: 2px solid var(--wine-muted);
+  background: var(--surface);
+}
+
+.markdown-body .skill-card h3 {
+  margin-top: 0;
+}
+
+.markdown-body .skill-card ul {
+  margin-bottom: 0;
+  padding-left: 1.15em;
 }
 
 /* Tables */
@@ -469,27 +548,6 @@ body {
 
 .markdown-body tbody tr:nth-child(even) {
   background: #fafcfb;
-}
-
-.career-table th:nth-child(1),
-.career-table td:nth-child(1) {
-  width: 21%;
-}
-
-.career-table th:nth-child(2),
-.career-table td:nth-child(2) {
-  width: 21%;
-}
-
-.career-table th:nth-child(3),
-.career-table td:nth-child(3) {
-  width: 14%;
-  white-space: nowrap;
-}
-
-.career-table th:nth-child(4),
-.career-table td:nth-child(4) {
-  width: 44%;
 }
 
 .table-list {
@@ -545,7 +603,7 @@ body {
   }
 }
 
-@media (max-width: 640px) {
+@media screen and (max-width: 640px) {
   body {
     font-size: 15px;
   }
@@ -568,13 +626,10 @@ body {
     flex: 1 1 auto;
   }
 
-  .case-card {
-    padding: 0.95rem 1rem 0.8rem;
-  }
-
-  .career-table th:nth-child(3),
-  .career-table td:nth-child(3) {
-    white-space: normal;
+  .case-block,
+  .markdown-body .timeline-entry,
+  .skill-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -731,18 +786,43 @@ body {
 
   .case-card {
     margin: 2.5mm 0 3.2mm;
-    padding: 2.8mm 3.4mm 2.4mm;
-    border: 0.6pt solid var(--border-subtle);
-    border-left: 2.4pt solid var(--wine);
-    border-radius: 2pt;
-    background: #ffffff;
-    break-inside: avoid;
-    page-break-inside: avoid;
+    padding: 2mm 0 0 3mm;
+    border-left-width: 2pt;
   }
 
+  .case-card > h4,
   .case-meta {
-    margin: 0 0 1.6mm !important;
-    font-size: 8pt;
+    break-after: avoid;
+  }
+
+  .case-block {
+    grid-template-columns: 24mm minmax(0, 1fr);
+    gap: 3mm;
+    padding-block: 1.35mm;
+  }
+
+  .case-block,
+  .timeline-entry,
+  .skill-card {
+    break-inside: avoid;
+  }
+
+  .timeline-entry {
+    gap: 4mm;
+    padding-block: 2.1mm;
+  }
+
+  .skill-grid {
+    gap: 2mm 3mm;
+    margin-bottom: 2.5mm;
+  }
+
+  .skill-card {
+    padding: 2mm 2.5mm;
+  }
+
+  .markdown-body .role-heading {
+    margin-top: 2.5mm;
   }
 
   .table-wrap {
@@ -774,27 +854,6 @@ body {
   .markdown-body th {
     background: var(--surface) !important;
     white-space: normal;
-  }
-
-  .career-table th:nth-child(1),
-  .career-table td:nth-child(1) {
-    width: 17%;
-  }
-
-  .career-table th:nth-child(2),
-  .career-table td:nth-child(2) {
-    width: 20%;
-  }
-
-  .career-table th:nth-child(3),
-  .career-table td:nth-child(3) {
-    width: 13%;
-    word-break: normal;
-  }
-
-  .career-table th:nth-child(4),
-  .career-table td:nth-child(4) {
-    width: 50%;
   }
 
   .table-list {

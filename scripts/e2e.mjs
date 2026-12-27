@@ -96,6 +96,20 @@ async function runWebChecks(browser, baseUrl) {
         (el) => el.getBoundingClientRect().right > html.clientWidth + 1,
       ).length;
 
+      const cards = [...document.querySelectorAll(".case-card")];
+      const caseLabels = cards.map((card) =>
+        [...card.querySelectorAll(":scope > .case-blocks > .case-block")].map((block) =>
+          block.querySelector(":scope > .case-body > ul > li")
+            ? block.querySelector(":scope > .case-label")?.textContent.trim()
+            : null,
+        ),
+      );
+
+      const timelines = [...document.querySelectorAll(".career-timeline")];
+      const entries = [...document.querySelectorAll(".career-timeline > .timeline-entry")];
+      const skillGrids = [...document.querySelectorAll(".skill-grid")];
+      const columnCount = (element) => getComputedStyle(element).gridTemplateColumns.split(" ").length;
+
       return {
         lang: html.lang,
         title: document.title,
@@ -105,6 +119,23 @@ async function runWebChecks(browser, baseUrl) {
         clientWidth: html.clientWidth,
         sidebarVisible: sidebar ? getComputedStyle(sidebar).display !== "none" : false,
         mobileTocVisible: mobileToc ? getComputedStyle(mobileToc).display !== "none" : false,
+        caseLabels,
+        roleHeadingCount: document.querySelectorAll(".role-heading").length,
+        rolesInsideCases: document.querySelectorAll(".case-card .role-heading").length,
+        caseColumns: [...document.querySelectorAll(".case-card .case-block")].map(columnCount),
+        timelineCount: timelines.length,
+        timelineEntryCount: entries.length,
+        hasTimelineContent: entries.every((entry) =>
+          [".timeline-period", ".timeline-company", ".timeline-role", ".table-list > li"]
+            .every((selector) => entry.querySelector(selector)?.textContent.trim()),
+        ),
+        timelineOverflows: [...timelines, ...entries].some((element) =>
+          element.scrollWidth > element.clientWidth + 1 ||
+          element.getBoundingClientRect().right > html.clientWidth + 1,
+        ),
+        skillCardCounts: skillGrids.map((grid) => grid.querySelectorAll(":scope > .skill-card").length),
+        skillColumns: skillGrids.map(columnCount),
+        companyMetaCount: document.querySelectorAll(".company-meta").length,
         tablesOutsideViewport,
         brokenAnchors,
         headingsWithLeadingEmoji,
@@ -132,6 +163,23 @@ async function runWebChecks(browser, baseUrl) {
       0,
       `[${vp.name}] Table wrapper overflows viewport width`,
     );
+    assert.equal(metrics.caseLabels.length, 4, `[${vp.name}] Expected four case studies`);
+    for (const labels of metrics.caseLabels) {
+      assert.deepEqual(labels.slice(0, 2), ["課題", "支援"], `[${vp.name}] Missing case labels or list content`);
+      assert.ok(
+        labels.length === 3 && ["成果", "成果（支援中）"].includes(labels[2]),
+        `[${vp.name}] Each case must include an outcome block`,
+      );
+    }
+    assert.ok(metrics.roleHeadingCount > 0 && metrics.rolesInsideCases === 0, `[${vp.name}] Roles must render outside cases`);
+    assert.equal(metrics.timelineCount, 1, `[${vp.name}] Expected a career timeline`);
+    assert.ok(metrics.timelineEntryCount > 0 && metrics.hasTimelineContent, `[${vp.name}] Missing career entry content`);
+    assert.equal(metrics.timelineOverflows, false, `[${vp.name}] Timeline must fit horizontally`);
+    assert.deepEqual(metrics.skillCardCounts, [3, 2], `[${vp.name}] Expected two skill grids`);
+    assert.ok(metrics.companyMetaCount > 0, `[${vp.name}] Missing company metadata`);
+    const expectedColumns = vp.name === "mobile" ? 1 : 2;
+    assert.ok(metrics.caseColumns.every((count) => count === expectedColumns), `[${vp.name}] Unexpected case layout`);
+    assert.ok(metrics.skillColumns.every((count) => count === expectedColumns), `[${vp.name}] Unexpected skill layout`);
     assert.equal(
       metrics.sidebarVisible,
       vp.expectSidebar,
@@ -246,6 +294,13 @@ async function runPdfChecks() {
   );
   assert.ok(page1Text.includes("職務経歴書 要約"), "PDF page 1 must include 職務経歴書 要約");
   assert.ok(page1Text.includes("3つの軸"), "PDF page 1 must include 3つの軸（強み）");
+  assert.ok(page1Text.includes("直近の主な活動"), "PDF page 1 must include recent activities");
+  assert.ok(!page1Text.includes("副業支援のご案内"), "Client services must start after the cover");
+  const page2Text = (parsed.pages[1]?.text || "")
+    .replace(/Kazuhiro Hashimoto — Curriculum Vitae/g, "")
+    .replace(/https:\/\/under-the-bridge-hq\.github\.io\/resume\//g, "")
+    .trimStart();
+  assert.ok(page2Text.startsWith("副業支援のご案内"), "PDF page 2 must open with client services");
   assert.ok(/主な活動[・‧]実績/.test(fullText), "PDF must include 主な活動・実績");
 
   fs.copyFileSync(SITE_PDF, path.join(ARTIFACTS_DIR, "resume.pdf"));

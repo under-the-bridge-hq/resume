@@ -96,37 +96,55 @@ function copySelfHostedFonts() {
   return copiedFiles.size;
 }
 
-function enhanceRenderedHtml(rawHtml) {
-  let html = rawHtml;
+function renderCareerTimeline(table, inner) {
+  const headers = Array.from(inner.matchAll(/<th\b[^>]*>(.*?)<\/th>/g), (match) => match[1]);
+  if (headers.join("|") !== "会社|ロール / ポジション|期間|主な業務/経験") {
+    return `<div class="table-wrap">${table}</div>`;
+  }
 
-  // Wrap tables for horizontal scroll on narrow mobile screens and tag career summary table.
-  html = html.replace(/<table>([\s\S]*?)<\/table>/g, (_match, inner) => {
-    const isCareerTable =
-      /<th\b[^>]*>会社<\/th>/.test(inner) && /<th\b[^>]*>期間<\/th>/.test(inner);
-    let enhancedInner = inner;
-    if (isCareerTable) {
-      // Convert pseudo-bullet lines (`- item<br>- item`) in table cells into proper compact lists
-      // so `- ` never orphans onto its own line when word-break: auto-phrase wraps long phrases.
-      enhancedInner = enhancedInner.replace(
-        /<td(\b[^>]*)>([\s\S]*?)<\/td>/g,
-        (cellMatch, attrs, cellContent) => {
-          const trimmed = cellContent.trim();
-          if (!trimmed.startsWith("-")) return cellMatch;
-          const items = trimmed
-            .split(/<br\s*\/?>\s*/i)
-            .map((line) => line.trim())
-            .filter(Boolean);
-          if (!items.every((line) => /^-\s*\S/.test(line))) return cellMatch;
-          const listHtml = items
-            .map((line) => `<li>${line.replace(/^-\s*/, "").trim()}</li>`)
-            .join("");
-          return `<td${attrs}><ul class="table-list">${listHtml}</ul></td>`;
-        },
-      );
-    }
-    const tableTag = isCareerTable ? '<table class="career-table">' : "<table>";
-    return `<div class="table-wrap">${tableTag}${enhancedInner}</table></div>`;
+  const body = inner.match(/<tbody>([\s\S]*?)<\/tbody>/)?.[1] || "";
+  const inlineBreak = /<br\s*\/?>/gi;
+  let company = "";
+  const entries = Array.from(body.matchAll(/<tr>([\s\S]*?)<\/tr>/g), ([, row]) => {
+    const [name, role, period, work] = Array.from(
+      row.matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/g),
+      (match) => match[1].trim(),
+    );
+    if (name) company = name;
+    const items = work.split(/<br\s*\/?>/i)
+      .map((line) => `<li>${line.trim().replace(/^-\s+/, "")}</li>`).join("");
+    return `<li class="timeline-entry">
+      <div class="timeline-meta">
+        <p class="timeline-period">${period.replace(inlineBreak, " ")}</p>
+        <p class="timeline-company${name ? "" : " is-continuation"}">${company.replace(inlineBreak, " ")}</p>
+        <p class="timeline-role">${role.replace(inlineBreak, " ")}</p>
+      </div>
+      <ul class="table-list">${items}</ul>
+    </li>`;
   });
+  return entries.length
+    ? `<ol class="career-timeline" role="list">${entries.join("\n")}</ol>`
+    : `<div class="table-wrap">${table}</div>`;
+}
+
+function renderCaseBlocks(card) {
+  return card.replace(/<ul>\s*(<li><strong>課題[:：]<\/strong>[\s\S]*)<\/ul>\s*$/u, (list, content) => {
+    const groups = /<li><strong>(課題|支援|成果(?:（支援中）)?)[:：]<\/strong>\s*(<ul>[\s\S]*?<\/ul>)\s*<\/li>/gu;
+    if (content.replace(groups, "").trim()) return list;
+
+    const blocks = Array.from(content.matchAll(groups), ([, label, body]) =>
+      `<div class="case-block"><h5 class="case-label">${label}</h5><div class="case-body">${body}</div></div>`,
+    );
+    return `<div class="case-blocks">${blocks.join("\n")}</div>`;
+  });
+}
+
+function enhanceRenderedHtml(rawHtml) {
+  let html = rawHtml.replace(/<table>([\s\S]*?)<\/table>/g, renderCareerTimeline);
+  html = html.replace(
+    /(<article class="case-card">)([\s\S]*?)(<\/article>)/g,
+    (_match, start, card, end) => `${start}${renderCaseBlocks(card)}${end}`,
+  );
 
   // Tag standalone social links line in summary so print/web can avoid duplicating masthead links.
   html = html.replace(
@@ -138,6 +156,11 @@ function enhanceRenderedHtml(rawHtml) {
   html = html.replace(
     /(<h4\b[^>]*>[\s\S]*?<\/h4>\s*)<p><em>\(([^<]+)\)<\/em><\/p>/g,
     '$1<p class="case-meta">$2</p>',
+  );
+
+  html = html.replace(
+    /(<h3\b[^>]*>[\s\S]*?<\/h3>\s*)<p><em>\((社員数[^<]+)\)<\/em><\/p>/g,
+    '$1<p class="company-meta">$2</p>',
   );
 
   return html;
@@ -278,43 +301,68 @@ export function buildWeb() {
     }
   });
 
-  // Wrap top-level H4 case-study sections into <article class="case-card"> at the token level
-  // so opening/closing tags never cross parent container boundaries.
   md.core.ruler.push("resume_case_cards", (state) => {
-    const Token = state.Token;
     const output = [];
-    let inCaseCard = false;
+    let inCases = false;
+    let inSkills = false;
+    let caseOpen = false;
+    let skillOpen = false;
 
-    const closeCard = () => {
-      if (!inCaseCard) return;
-      const closeToken = new Token("case_card_close", "article", -1);
-      output.push(closeToken);
-      inCaseCard = false;
+    const emit = (tag, className, nesting) => {
+      const token = new state.Token("resume_container", tag, nesting);
+      if (className) token.attrSet("class", className);
+      output.push(token);
     };
 
-    for (const token of state.tokens) {
-      const isTopLevelHeading = token.level === 0 && token.type === "heading_open";
-      const isTopLevelHr = token.level === 0 && token.type === "hr";
+    for (const [index, token] of state.tokens.entries()) {
+      if (token.level === 0 && token.type === "hr") {
+        if (caseOpen) emit("article", "", -1);
+        if (skillOpen) {
+          emit("section", "", -1);
+          emit("div", "", -1);
+        }
+        caseOpen = false;
+        skillOpen = false;
+        inCases = false;
+      } else if (token.level === 0 && token.type === "heading_open") {
+        const level = Number(token.tag.slice(1));
+        const heading = state.tokens[index + 1].content.trim();
 
-      if (isTopLevelHeading) {
-        const headingLevel = Number(token.tag.slice(1));
-        if (headingLevel <= 4) {
-          closeCard();
+        if (caseOpen && level <= 4) {
+          emit("article", "", -1);
+          caseOpen = false;
         }
-        if (headingLevel === 4) {
-          const openToken = new Token("case_card_open", "article", 1);
-          openToken.attrSet("class", "case-card");
-          output.push(openToken);
-          inCaseCard = true;
+        if (skillOpen && level <= 3) {
+          emit("section", "", -1);
+          if (level < 3) {
+            emit("div", "", -1);
+            skillOpen = false;
+          }
         }
-      } else if (isTopLevelHr) {
-        closeCard();
+        if (level === 1) inSkills = heading === "スキル・技術スタック";
+        if (level <= 3) inCases = level === 3 && heading === "代表事例";
+
+        if (level === 4 && inCases) {
+          emit("article", "case-card", 1);
+          caseOpen = true;
+        } else if (level === 4) {
+          token.attrSet("class", "role-heading");
+        }
+        if (level === 3 && inSkills) {
+          if (!skillOpen) emit("div", "skill-grid", 1);
+          emit("section", "skill-card", 1);
+          skillOpen = true;
+        }
       }
 
       output.push(token);
     }
 
-    closeCard();
+    if (caseOpen) emit("article", "", -1);
+    if (skillOpen) {
+      emit("section", "", -1);
+      emit("div", "", -1);
+    }
     state.tokens = output;
   });
 
