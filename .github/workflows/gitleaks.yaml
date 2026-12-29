@@ -4,10 +4,35 @@ on:
   pull_request:
   workflow_dispatch:
 
-permissions: {}
+permissions:
+  contents: read
 
 jobs:
   gitleaks:
-    permissions:
-      contents: read
-    uses: under-the-bridge-hq/shared-workflows/.github/workflows/gitleaks.yaml@cf6cde5d9b18af968047747ad3cd6379f340b78e # main at 2026-12-28
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Scan commits for secrets
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          scan_options=()
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            : "${BASE_SHA:?PR のベースコミットが必要です}" "${HEAD_SHA:?PR の先端コミットが必要です}"
+            scan_options+=(--log-opts="--diff-merges=first-parent $BASE_SHA..$HEAD_SHA")
+          fi
+
+          # コミット履歴だけを渡し、作業ツリーのスキャン設定や除外リストは読み込まない。
+          docker run --rm --network none \
+            --volume "$GITHUB_WORKSPACE/.git:/repo/.git:ro" \
+            --workdir /repo \
+            --env GIT_CONFIG_COUNT=1 \
+            --env GIT_CONFIG_KEY_0=safe.directory \
+            --env GIT_CONFIG_VALUE_0=/repo \
+            ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f \
+            git "${scan_options[@]}" --redact=100 --ignore-gitleaks-allow --verbose /repo
